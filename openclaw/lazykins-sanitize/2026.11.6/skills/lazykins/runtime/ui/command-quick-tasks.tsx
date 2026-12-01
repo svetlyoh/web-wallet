@@ -8,6 +8,7 @@ import { QuickTasksOwner,type QuickDefinition } from './command-quick-tasks-owne
 export function CommandQuickTasks(){
   const context=useApplication(),owner=new QuickTasksOwner(context);
   const projection=projectOwner(owner,o=>o);const state=()=>projection.read();
+  const can=()=>{projection.revision();return owner.can();};
   const crew=getCommandCrewOwner(context);const roster=projectOwner(crew,o=>o.state);
   onSettled(()=>owner.bind());
   const [query,setQuery]=createSignal(''),[filter,setFilter]=createSignal('all');
@@ -26,7 +27,7 @@ export function CommandQuickTasks(){
   const visible=()=>state().result?.definitions.filter(d=>(filter()!=='favorites' || d.favorite) && (d.title+' '+d.aliases.join(' ')).toLowerCase().includes(query().toLowerCase())).sort((a,b)=>filter()==='recent' ? (state().result?.runs.filter(r=>r.definitionId===b.id).at(-1)?.createdAt ?? 0)-(state().result?.runs.filter(r=>r.definitionId===a.id).at(-1)?.createdAt ?? 0) : Number(b.favorite)-Number(a.favorite)||b.updatedAt-a.updatedAt) ?? [];
   return <section class="command-quick-tasks" aria-label="Quick Tasks">
     <h3>Quick Tasks</h3>
-    <Show when={owner.can()} fallback={<p>Quick Tasks requires the matching backend and an administrator profile.</p>}>
+    <Show when={can()} fallback={<p>Quick Tasks requires the matching backend and an administrator profile.</p>}>
       <p>Notifications appear here while this panel is open. Telegram execution and external notifications are unavailable on this build.</p>
       <input aria-label="Find a saved task" placeholder="Find a task…" value={query()} onInput={e=>setQuery(e.currentTarget.value)}/>
       <select aria-label="Task filter" value={filter()} onChange={e=>setFilter(e.currentTarget.value)}><option value="all">All</option><option value="favorites">Favorites</option><option value="recent">Recent</option></select>
@@ -39,6 +40,8 @@ export function CommandQuickTasks(){
         <button type="button" disabled={state().busy || state().stale} onClick={()=>open(d(),true)}>Options</button>
         <button type="button" onClick={()=>open(d())}>Edit defaults</button>
         <button type="button" onClick={()=>setHistory(history()===d().id ? null : d().id)}>History</button>
+        <button type="button" disabled={state().busy || state().stale} onClick={()=>void owner.mutate('recipes.archive',{id:d().id,expectedRevision:d().revision})}>Archive</button>
+        <p>Last run: {state().result?.runs.filter(r=>r.definitionId===d().id).at(-1)?.state ?? 'Not run'}</p>
         <Show when={history()===d().id}><For each={state().result?.runs.filter(r=>r.definitionId===d().id).slice(-20).reverse() ?? []} keyed={r=>r.id}>{r=><div><p>{r().actualAgentId} · {r().state}</p><pre style={{'white-space':'pre-wrap'}}>{r().result || r().error || 'Result not yet observed.'}</pre></div>}</For></Show>
       </article>}</For>
       <div aria-live="polite"><For each={state().result?.runs.filter(r=>r.notificationReady).slice(-3) ?? []} keyed={r=>r.id}>{r=><p>{r().title}: {r().state} — {r().result || r().error}</p>}</For></div>

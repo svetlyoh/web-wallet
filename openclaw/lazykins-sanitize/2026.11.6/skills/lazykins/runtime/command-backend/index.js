@@ -47,8 +47,9 @@ export default {
           await measure("sqlite-initialize", () => owner.initialize());
           await recipes.initialize();
           owner.verifyQuickTask=task=>verifyCrew(ctx.config,task.actualAgentId,task.agentProof);
-          await measure("initial-native-reconcile", tick);
-          scheduled = ctx.scheduler.schedule({ id: "commanddesk-reconcile", delayMs: 2000, everyMs: 2000, run: tick });
+          // Cron can initialize after plugin startup's five-second deadline.
+          // Admit initial reconciliation through the native lifetime scheduler.
+          scheduled = ctx.scheduler.schedule({ id: "commanddesk-reconcile", delayMs: 0, everyMs: 2000, run: tick });
         } catch (error) {
           stopping = true;
           store.revoke();
