@@ -536,7 +536,7 @@ try {
   await fs.writeFile(path.join(proof,"results.json"),JSON.stringify({passed:true,verifiedModes:["openclaw","quiet","command"],packageRevision:"quick-tasks-r8",version:"2026.11.6",sha:"06afb10d3272cc9deaf38ca6a3b7b839d5935638",observations,limits:["Synthetic Gateway fixture, no real provider or Linux deployment exercised.","CSS zoom is not native browser zoom.","Workboard route is a native plugin destination; plugin execution and legacy streaming/gear integrations need host verification."]},null,2));
   console.log(JSON.stringify({passed:true,proof,observations}));
 } catch (error) {
-  console.error("Mode verification failed:",error);
+  console.error("Mode verification failed:",error,JSON.stringify(crewErrors));
   if(activePage && !activePage.isClosed()) {
     await activePage.screenshot({path:path.join(proof,"failure.png"),timeout:5000}).catch(()=>{});
     await fs.writeFile(path.join(proof,"route-diagnostics.json"),JSON.stringify({errors:crewErrors,...await activePage.evaluate(()=>({snapshot:window.openclawControlUi?.snapshot(),requests:window.openclawControlUiE2eGateway?.findRequests().filter(request=>["chat.history","chat.startup","sessions.describe","sessions.resolve","sessions.dispatch"].includes(request.method))}))},null,2));

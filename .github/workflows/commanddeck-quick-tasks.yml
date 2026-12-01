@@ -46,4 +46,5 @@ jobs:
           if-no-files-found: ignore
           path: |
             ${{ runner.temp }}/quick-tasks-payload
+            ${{ runner.temp }}/openclaw/.artifacts/lazykins-verification
             openclaw/lazykins-sanitize/2026.11.6/skills/lazykins/runtime/evidence/final
