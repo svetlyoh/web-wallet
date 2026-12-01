@@ -80,7 +80,7 @@ try {
           onExecutionStarted?.({ runId, sessionKey });
           return { status: "ok", completionStatus: "succeeded", summary: "Synthetic local execution", runId, sessionKey };
         },
-        onEvent: (event: any) => { hookTail = hookTail.then(() => hookRunner.runCronChanged(event, {})); },
+        onEvent: (event: any) => { console.log(JSON.stringify({nativeEvent:event})); hookTail = hookTail.then(() => hookRunner.runCronChanged(event, {})); },
       };
       native = new CronService(dependencies);
       const broadcasts: any[] = [];
