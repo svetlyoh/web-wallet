@@ -1,0 +1,49 @@
+name: Verify Command Deck Quick Tasks
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/commanddeck-quick-tasks-r8]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PACKAGE: openclaw/lazykins-sanitize/2026.11.6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.0'
+      - name: Portable backend and migration checks
+        run: node --test "$PACKAGE"/skills/lazykins/runtime/command-backend/tests/*.test.js
+      - name: Installer preservation checks
+        run: python3 -m unittest discover -s "$PACKAGE/tests" -p 'test_*.py'
+      - name: Exact source and dependencies
+        run: |
+          git clone --depth 1 --branch v2026.11.6 https://github.com/openclaw/openclaw.git "$RUNNER_TEMP/openclaw"
+          test "$(git -C "$RUNNER_TEMP/openclaw" rev-parse HEAD)" = 06afb10d3272cc9deaf38ca6a3b7b839d5935638
+          corepack enable
+          corepack prepare pnpm@12.15.0 --activate
+          cd "$RUNNER_TEMP/openclaw"
+          pnpm install --frozen-lockfile
+      - name: Native plugin and scheduler proof
+        run: node --import "$RUNNER_TEMP/openclaw/scripts/tsx.mjs" "$PACKAGE/skills/lazykins/runtime/command-backend/tests/native-proof.mts" "$RUNNER_TEMP/openclaw"
+      - name: Browser and compression tools
+        run: |
+          python3 -m pip install --require-hashes -r "$PACKAGE/requirements-build.txt"
+          cd "$RUNNER_TEMP/openclaw/ui"
+          pnpm exec playwright install --with-deps chromium
+      - name: Pinned production UI build and browser proofs
+        run: python3 "$PACKAGE/skills/lazykins/runtime/scripts/build.py" --source "$RUNNER_TEMP/openclaw" --output "$RUNNER_TEMP/quick-tasks-payload"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commanddeck-quick-tasks-review
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/quick-tasks-payload
+            openclaw/lazykins-sanitize/2026.11.6/skills/lazykins/runtime/evidence/final

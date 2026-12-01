@@ -400,12 +400,14 @@ try {
   const childKey="agent:jace:subagent:crew-proof";
   let childRunning=true;
   const child=()=>({key:childKey,sessionId:"crew-proof-child",kind:"direct",label:"Inspect synthetic draft",spawnedBy:"agent:helm:main",updatedAt:Date.now(),status:childRunning ? "running" : "completed",hasActiveRun:childRunning,activeRunIds:childRunning ? ["crew-proof-run"] : []});
+  const quickMethods=["recipes.list","recipes.save","recipes.run"].map(name=>`commanddesk.${name}`);
+  const quickDefinition={id:"quick-stock",revision:1,title:"Check stock",instructions:"Check stock only.",defaultAgentId:"cruz",notificationPolicy:"summary",resultFormat:"brief",favorite:true,aliases:["stock"],updatedAt:Date.now()};
   const crewGateway=await installMockGateway(crewPage,{
     serverVersion:"2026.11.6",controlUiBuildSource:"configured",presenceUsers:[{self:true,id:"crew-profile",name:"Crew operator"}],
     sessions:[...crewSessions,child()],
-    featureMethods:[...defaultControlUiFeatureMethods,"agents.list","agents.files.get","sessions.describe","sessions.resolve"],
+    featureMethods:[...defaultControlUiFeatureMethods,...quickMethods,"agents.list","agents.files.get","sessions.describe","sessions.resolve"],
     sessionTranscripts:Object.fromEntries(crewSessions.map(row=>[row.key,{messages:[{role:"assistant",content:[{type:"text",text:`Synthetic transcript for ${row.label}`}]}]}])),
-    methodResponses:{"agents.list":{agents:crewAgentRows,defaultId:"main",mainKey:"main",scope:"per-sender"}},
+    methodResponses:{"agents.list":{agents:crewAgentRows,defaultId:"main",mainKey:"main",scope:"per-sender"},"commanddesk.recipes.list":{schemaVersion:1,revision:1,definitions:[quickDefinition],runs:[]},"commanddesk.recipes.run":{id:"quick-run"}},
   },{requestHandlers:{
     "agents.files.get":async(params:unknown)=>{
       const query=params as {agentId:string;name:string};
@@ -429,6 +431,22 @@ try {
   assert(crewBounds.every((row,index)=>row.height>=60 && (!index || row.top>=crewBounds[index-1].bottom)));
   await crewPage.screenshot({path:path.join(proof,"command-deck-crew-installed-1440.png"),animations:"disabled"});
   await crewPage.getByRole("button",{name:"Not now",exact:true}).click();
+  const quick=crewPage.locator('.command-quick-tasks:visible');
+  await quick.getByText('Check stock',{exact:true}).waitFor();
+  await quick.getByRole('button',{name:'Options',exact:true}).click();
+  const runSheet=crewPage.getByRole('dialog',{name:'Run task options',exact:true});
+  await runSheet.getByLabel('Agent',{exact:true}).selectOption('jace');
+  await runSheet.getByLabel('Notify me in this panel',{exact:true}).selectOption('off');
+  await runSheet.getByLabel('This time',{exact:true}).fill('Today only');
+  await runSheet.getByRole('button',{name:'Run now',exact:true}).dblclick();
+  const quickRun=await crewGateway.waitForRequest('commanddesk.recipes.run');
+  assert.equal((quickRun.params as any).agentId,'jace');
+  assert.equal((quickRun.params as any).notificationPolicy,'off');
+  assert.equal((quickRun.params as any).thisTime,'Today only');
+  assert.equal((await crewGateway.getRequests('commanddesk.recipes.run')).length,1);
+  assert.equal((await crewGateway.getRequests('commanddesk.recipes.save')).length,0);
+  await crewPage.screenshot({path:path.join(proof,'command-deck-quick-tasks.png'),animations:'disabled'});
+  observations.push('Quick Tasks production UI: saved title, per-run Jace/Off/Today only override, double-click admission once, no defaults write. Gateway is synthetic.');
   await crewPage.locator(".command-helm-delegation").waitFor();
   await crewPage.locator(".command-helm-delegation summary").click();
   await crewPage.locator(".command-helm-child").getByText("Jace",{exact:true}).waitFor();

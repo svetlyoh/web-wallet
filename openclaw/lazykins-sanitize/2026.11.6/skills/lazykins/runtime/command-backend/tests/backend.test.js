@@ -138,7 +138,7 @@ function registered() {
   const warnings = [];
   let service;
   const api = { runtime: { version: "2026.11.6" }, pluginConfig: { voiceAgents: ["legacy"], profile: "old", skillRoot: "/obsolete" }, logger: { warn: (message) => warnings.push(message) },
-    registerService: (value) => { service = value; }, on: (name, fn) => hooks.set(name, fn),
+    registerCommand: () => {}, registerService: (value) => { service = value; }, on: (name, fn) => hooks.set(name, fn),
     registerGatewayMethod: (name, fn, options) => methods.set(name, { fn, options }) };
   plugin.register(api);
   return { api, methods, hooks, warnings, get service() { return service; } };
@@ -147,7 +147,7 @@ function registered() {
 test("plugin registration exposes exactly five admin task methods and no voice owner", async (t) => {
   const f = await fixture(t);
   const registeredPlugin = registered();
-  assert.deepEqual([...registeredPlugin.methods.keys()].sort(), ["cancel", "create", "list", "priority", "retry"].map((name) => "commanddesk.tasks." + name));
+  assert.deepEqual([...registeredPlugin.methods.keys()].filter(name=>name.startsWith("commanddesk.tasks.")).sort(), ["cancel", "create", "list", "priority", "retry"].map((name) => "commanddesk.tasks." + name));
   for (const method of registeredPlugin.methods.values()) assert.equal(method.options.scope, "operator.admin");
   assert.deepEqual([...registeredPlugin.hooks.keys()], ["cron_changed"]);
   assert.equal(registeredPlugin.warnings.length, 1);

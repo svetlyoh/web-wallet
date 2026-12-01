@@ -1,11 +1,64 @@
 {
   "id": "lazykins-command-desk",
   "name": "LazyKins Command Desk",
-  "description": "Durable Command Desk-owned priority queue using native SQLite state and Cron execution.",
-  "activation": { "onStartup": true },
-  "configSchema": { "type": "object", "additionalProperties": false, "properties": {
-    "voiceAgents": {"type":"array","items":{"type":"string","pattern":"^[A-Za-z0-9_-]+$"},"uniqueItems":true,"default":[],"description":"Deprecated and ignored. Use the separate Sanitize skill."},
-    "profile": {"type":"string","pattern":"^[A-Za-z0-9_-]+$","description":"Deprecated and ignored; queue state uses the active service context."},
-    "skillRoot": {"type":"string","description":"Deprecated and ignored. This backend never invokes voice controls."}
-  } }
+  "description": "Saved Quick Tasks, private run history and native priority queue for Command Deck.",
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "voiceAgents": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "uniqueItems": true,
+        "default": [],
+        "description": "Deprecated and ignored. Use the separate Sanitize skill."
+      },
+      "profile": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "description": "Deprecated and ignored; queue state uses the active service context."
+      },
+      "skillRoot": {
+        "type": "string",
+        "description": "Deprecated and ignored. This backend never invokes voice controls."
+      },
+      "telegramOwners": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "senderId",
+            "accountId",
+            "profileId"
+          ],
+          "properties": {
+            "senderId": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "accountId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "profileId": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "dashboardUrl": {
+        "type": "string",
+        "description": "Optional HTTPS dashboard URL, without credentials, query or fragment."
+      }
+    }
+  }
 }

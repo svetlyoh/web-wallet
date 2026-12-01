@@ -57,7 +57,7 @@ try {
     try {
       const record = registry.plugins.find((entry: any) => entry.id === id);
       assert.equal(record?.status, "loaded", JSON.stringify(registry.diagnostics));
-      const methods = registry.gatewayMethodDescriptors.filter((entry: any) => entry.owner?.pluginId === id);
+      const methods = registry.gatewayMethodDescriptors.filter((entry: any) => entry.owner?.pluginId === id && entry.name.startsWith("commanddesk.tasks."));
       assert.equal(methods.length, 5);
       assert(methods.every((entry: any) => entry.scope === "operator.admin"));
       assert.deepEqual(methods.map((entry: any) => entry.name).sort(), ["cancel", "create", "list", "priority", "retry"].map((name) => `commanddesk.tasks.${name}`));

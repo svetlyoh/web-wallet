@@ -119,3 +119,5 @@
 .command-deck-pending { padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
 .command-deck-pending button { margin: 4px; min-height: 44px; }
 .command-deck-target { margin: 4px 0; font-size: 11px; overflow-wrap: anywhere; color: var(--muted); }
+
+.command-quick-tasks button,.command-quick-tasks select,.command-task-sheet button,.command-task-sheet select{min-height:44px}.command-quick-tasks input,.command-task-sheet input,.command-task-sheet textarea{max-width:100%;box-sizing:border-box}.command-task-sheet{max-width:min(92vw,520px);max-height:85vh;overflow:auto}.command-quick-tasks pre{overflow-wrap:anywhere}
