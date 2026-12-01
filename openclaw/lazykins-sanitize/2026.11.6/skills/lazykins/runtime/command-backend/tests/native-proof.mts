@@ -82,6 +82,8 @@ try {
         },
         onEvent: (event: any) => { console.log(JSON.stringify({nativeEvent:event})); hookTail = hookTail.then(() => hookRunner.runCronChanged(event, {})); },
       };
+      // Named session work uses the native session-event runner, isolated work the detached runner.
+      (dependencies as any).runSessionEvent=dependencies.runIsolatedAgentJob;
       native = new CronService(dependencies);
       const broadcasts: any[] = [];
       let quickDispatched: (()=>void)|undefined;
