@@ -434,7 +434,9 @@ try {
   const quick=crewPage.locator('.command-quick-tasks:visible');
   await quick.locator('.command-deck-task strong').filter({hasText:'Check stock'}).waitFor();
   await quick.getByRole('button',{name:'Options',exact:true}).click();
-  const runSheet=crewPage.getByRole('dialog',{name:'Run task options',exact:true});
+  await crewPage.getByRole('dialog',{name:'Run task options',exact:true}).waitFor({state:'visible'});
+  // The native dialog's content is slotted light DOM, outside the internal dialog node.
+  const runSheet=crewPage.locator('.command-task-sheet:visible');
   await runSheet.getByLabel('Agent',{exact:true}).selectOption('jace');
   await runSheet.getByLabel('Notify me in this panel',{exact:true}).selectOption('off');
   await runSheet.getByLabel('This time',{exact:true}).fill('Today only');
