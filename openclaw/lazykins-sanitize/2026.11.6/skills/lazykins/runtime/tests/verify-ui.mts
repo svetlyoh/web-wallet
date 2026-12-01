@@ -432,7 +432,7 @@ try {
   await crewPage.screenshot({path:path.join(proof,"command-deck-crew-installed-1440.png"),animations:"disabled"});
   await crewPage.getByRole("button",{name:"Not now",exact:true}).click();
   const quick=crewPage.locator('.command-quick-tasks:visible');
-  await quick.getByText('Check stock',{exact:true}).waitFor();
+  await quick.locator('.command-deck-task strong').filter({hasText:'Check stock'}).waitFor();
   await quick.getByRole('button',{name:'Options',exact:true}).click();
   const runSheet=crewPage.getByRole('dialog',{name:'Run task options',exact:true});
   await runSheet.getByLabel('Agent',{exact:true}).selectOption('jace');

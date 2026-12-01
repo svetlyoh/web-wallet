@@ -29,7 +29,7 @@ export function CommandQuickTasks(){
   return <section class="command-quick-tasks" aria-label="Quick Tasks">
     <h3>Quick Tasks</h3>
     <Show when={can()} fallback={<p>Quick Tasks requires the matching backend and an administrator profile.</p>}>
-      <p>Notifications appear here while this panel is open. Telegram execution and external notifications are unavailable on this build.</p>
+      <p>Results appear here while open. Telegram offers history and browser review.</p>
       <input aria-label="Find a saved task" placeholder="Find a task…" value={query()} onInput={e=>setQuery(e.currentTarget.value)}/>
       <select aria-label="Task filter" value={filter()} onChange={e=>setFilter(e.currentTarget.value)}><option value="all">All</option><option value="favorites">Favorites</option><option value="recent">Recent</option></select>
       <button type="button" disabled={state().busy || state().stale} onClick={()=>open(null)}>Save as task</button>
