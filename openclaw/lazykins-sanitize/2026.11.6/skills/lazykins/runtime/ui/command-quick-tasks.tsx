@@ -3,6 +3,7 @@ import { useApplication } from '../lib/reactive/context.ts';
 import { projectOwner } from '../lib/reactive/projection.ts';
 import { ModalDialog } from '../components/modal-dialog.tsx';
 import { getCommandCrewOwner } from './command-crew-owner.ts';
+import { getCommandDeckNavigation } from './command-deck-navigation.ts';
 import { QuickTasksOwner,type QuickDefinition } from './command-quick-tasks-owner.ts';
 
 export function CommandQuickTasks(){
@@ -42,7 +43,7 @@ export function CommandQuickTasks(){
         <button type="button" onClick={()=>setHistory(history()===d().id ? null : d().id)}>History</button>
         <button type="button" disabled={state().busy || state().stale} onClick={()=>void owner.mutate('recipes.archive',{id:d().id,expectedRevision:d().revision})}>Archive</button>
         <p>Last run: {state().result?.runs.filter(r=>r.definitionId===d().id).at(-1)?.state ?? 'Not run'}</p>
-        <Show when={history()===d().id}><For each={state().result?.runs.filter(r=>r.definitionId===d().id).slice(-20).reverse() ?? []} keyed={r=>r.id}>{r=><div><p>{r().actualAgentId} · {r().state}</p><pre style={{'white-space':'pre-wrap'}}>{r().result || r().error || 'Result not yet observed.'}</pre></div>}</For></Show>
+        <Show when={history()===d().id}><p>Recent runs; long results show a preview.</p><For each={state().result?.runs.filter(r=>r.definitionId===d().id).slice(-20).reverse() ?? []} keyed={r=>r.id}>{r=><div><p>{r().actualAgentId} · {r().state}</p><pre style={{'white-space':'pre-wrap'}}>{r().result || r().error || 'Result not yet observed.'}</pre><Show when={r().resultTruncated}><small>Preview truncated.</small></Show><Show when={r().sessionKey}><button type="button" onClick={()=>getCommandDeckNavigation(context).openAgent(r().actualAgentId,false,r().sessionKey)}>Open result conversation</button></Show></div>}</For></Show>
       </article>}</For>
       <div aria-live="polite"><For each={state().result?.runs.filter(r=>r.notificationReady).slice(-3) ?? []} keyed={r=>r.id}>{r=><p>{r().title}: {r().state} — {r().result || r().error}</p>}</For></div>
       <ModalDialog open={editing()} label={runSheet() ? 'Run task options' : 'Save task defaults'} onOpenChange={setEditing}>

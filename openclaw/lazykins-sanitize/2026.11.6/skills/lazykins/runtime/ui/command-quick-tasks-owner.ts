@@ -5,7 +5,7 @@ import { LAZYKINS_VERSION, quietDeskStorageKey } from './quiet-desk-preference.t
 import { getSafeLocalStorage } from '../local-storage.ts';
 
 export type QuickDefinition={id:string;revision:number;title:string;instructions:string;defaultAgentId:string;notificationPolicy:string;resultFormat:string;favorite:boolean;aliases:string[];updatedAt:number};
-export type QuickRun={id:string;definitionId:string;title:string;actualAgentId:string;state:string;createdAt:number;result:string;error?:string;sessionKey?:string;notificationReady:boolean};
+export type QuickRun={id:string;definitionId:string;title:string;actualAgentId:string;state:string;createdAt:number;result:string;resultTruncated?:boolean;error?:string;sessionKey?:string;notificationReady:boolean};
 type Result={schemaVersion:1;revision:number;definitions:QuickDefinition[];runs:QuickRun[]};
 export class QuickTasksOwner {
   result:Result|null=null;busy=false;stale=true;error='';private live=false;private generation=0;
