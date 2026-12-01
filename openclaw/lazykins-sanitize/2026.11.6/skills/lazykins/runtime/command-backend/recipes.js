@@ -43,18 +43,22 @@ export class RecipeOwner {
     if(result.status!=='applied') throw new Error('Quick Tasks changed. Refresh and review.');
     this.queue.changed(o.value.revision);
   }
-  async list(principal) {
+  async list(principal,options={}) {
     principal.current();
     const {value}=await this.read(); const tasks=(await this.queue.list()).tasks;
     principal.current();
     const definitions=value.definitions.filter(d=>d.ownerPrincipal===principal.id && !d.archivedAt);
-    const runs=value.runs.filter(r=>r.ownerPrincipal===principal.id).map(r=>{
+    const ownedRuns=value.runs.filter(r=>r.ownerPrincipal===principal.id && (!options.runId || r.id===options.runId));
+    const runs=ownedRuns.slice(-100).map(r=>{
       const task=tasks.find(t=>t.id===r.queueTaskId);
-      return {...r,state:task?.status ?? r.state,jobId:task?.jobId,runId:task?.runId,
-        result:task?.result ?? '',error:task?.error,sessionKey:task?.executionSessionKey,
+      const result=task?.result ?? '';
+      return {id:r.id,definitionId:r.definitionId,definitionRevision:r.definitionRevision,title:r.title,
+        actualAgentId:r.actualAgentId,notificationPolicy:r.notificationPolicy,createdAt:r.createdAt,
+        state:task?.status ?? r.state,jobId:task?.jobId,runId:task?.runId,
+        result:options.runId ? result : result.slice(0,4000),resultTruncated:!options.runId && result.length>4000,error:task?.error,sessionKey:task?.executionSessionKey,
         notificationReady:Boolean(task && ((r.notificationPolicy==='summary' && task.status==='completed') || (r.notificationPolicy!=='off' && ['failed','blocked'].includes(task.status))))};
     });
-    return {schemaVersion:1,revision:value.revision,definitions,runs,
+    return {schemaVersion:1,revision:value.revision,definitions,runs,retainedRunCount:ownedRuns.length,
       capabilities:{run:true,notifications:'in-app-while-open',telegramRun:false,routines:false}};
   }
   save(principal,p) { return this.serial(async()=>{

@@ -83,7 +83,7 @@ export default {
       'recipes.archive':(p,args)=>recipes.archive(p,args),
       'recipes.run':(p,args)=>recipes.run(p,args),
       'runs.list':async(p)=>({runs:(await recipes.list(p)).runs}),
-      'runs.get':async(p,args)=>{const r=(await recipes.list(p)).runs.find(r=>r.id===args.id);if(!r)throw new Error('Run unavailable.');return r;},
+      'runs.get':async(p,args)=>{const r=(await recipes.list(p,{runId:args.id})).runs.find(r=>r.id===args.id);if(!r)throw new Error('Run unavailable.');return r;},
     })) api.registerGatewayMethod(`commanddesk.${method}`,async request=>{
       try {
         if(stopping)throw new Error('Quick Tasks is unavailable.');
