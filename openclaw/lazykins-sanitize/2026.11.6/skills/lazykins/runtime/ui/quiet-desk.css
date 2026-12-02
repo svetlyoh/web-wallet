@@ -160,7 +160,7 @@
 .command-deck-header-actions .lazykins-back-bar { margin:0;padding:0; }
 .command-deck-header-actions .lazykins-back-to-chat { display:inline-flex;align-items:center;gap:8px;min-height:44px; }
 @media(max-width:1099px){
-  .shell--lazykins-installed { --shell-topbar-height:104px; }
+  .shell--lazykins-installed:is(.shell--quiet-desk,.shell--command-deck) { --shell-topbar-height:104px; }
   .shell--lazykins-installed:is(.shell--quiet-desk,.shell--command-deck) .topbar,.shell--lazykins-installed:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell { height:104px; }
   :is(.shell--quiet-desk,.shell--command-deck) .topnav-shell { grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"actions menu"; }
   :is(.shell--quiet-desk,.shell--command-deck) .topnav-shell__content { display:none; }

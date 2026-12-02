@@ -475,6 +475,12 @@ try {
   for(const width of [360,768,1366,1920]){
     await crewPage.setViewportSize({width,height:900});
     assert(await crewPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const overlap=await crewPage.evaluate(()=>{
+      const header=document.querySelector('.topbar')!.getBoundingClientRect();
+      const crew=document.querySelector('.command-deck-crew-surface')!.getBoundingClientRect();
+      return {headerBottom:header.bottom,crewTop:crew.top};
+    });
+    assert(overlap.headerBottom<=overlap.crewTop+1,`Header covered crew at ${width}px`);
     await crewPage.screenshot({path:path.join(proof,`desktop-r9-${width}.png`),animations:'disabled'});
   }
   await crewPage.setViewportSize({width:1440,height:900});
