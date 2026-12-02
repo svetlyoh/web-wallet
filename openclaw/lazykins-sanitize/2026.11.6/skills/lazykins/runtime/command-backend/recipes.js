@@ -49,18 +49,30 @@ export class RecipeOwner {
     principal.current();
     const definitions=value.definitions.filter(d=>d.ownerPrincipal===principal.id && !d.archivedAt);
     const ownedRuns=value.runs.filter(r=>r.ownerPrincipal===principal.id && (!options.runId || r.id===options.runId));
-    const runs=ownedRuns.slice(-100).map(r=>{
+    const offset=Number.isSafeInteger(options.offset) && options.offset>=0 ? options.offset : 0;
+    const page=options.runId ? ownedRuns : ownedRuns.slice(Math.max(0,ownedRuns.length-offset-100),Math.max(0,ownedRuns.length-offset));
+    const runs=page.map(r=>{
       const task=tasks.find(t=>t.id===r.queueTaskId);
       const result=task?.result ?? '';
-      return {id:r.id,definitionId:r.definitionId,definitionRevision:r.definitionRevision,title:r.title,
+      const eventRevision=hash([task?.status ?? r.state,result,task?.error ?? '',task?.executionSessionKey ?? '']);
+      return {eventRevision,unread:r.readRevision!==eventRevision,id:r.id,definitionId:r.definitionId,definitionRevision:r.definitionRevision,title:r.title,
         actualAgentId:r.actualAgentId,notificationPolicy:r.notificationPolicy,createdAt:r.createdAt,
         state:task?.status ?? r.state,jobId:task?.jobId,runId:task?.runId,
         result:options.runId ? result : result.slice(0,4000),resultTruncated:!options.runId && result.length>4000,error:task?.error,sessionKey:task?.executionSessionKey,
         notificationReady:Boolean(task && ((r.notificationPolicy==='summary' && task.status==='completed') || (r.notificationPolicy!=='off' && ['failed','blocked'].includes(task.status))))};
     });
     return {schemaVersion:1,revision:value.revision,definitions,runs,retainedRunCount:ownedRuns.length,
+      nextOffset:offset+page.length<ownedRuns.length ? offset+page.length : null,
       capabilities:{run:true,notifications:'in-app-while-open',telegramRun:false,routines:false}};
   }
+  markRead(principal,p) { return this.serial(async()=>{
+    principal.current();
+    const run=(await this.list(principal,{runId:p.id})).runs[0];
+    if(!run || run.eventRevision!==p.eventRevision) throw new Error('Result changed. Refresh before marking read.');
+    const o=await this.read();const stored=o.value.runs.find(r=>r.id===p.id && r.ownerPrincipal===principal.id);
+    if(!stored) throw new Error('Run unavailable.');
+    stored.readRevision=run.eventRevision;await this.write(o,principal.current);return {ok:true};
+  }); }
   save(principal,p) { return this.serial(async()=>{
     principal.current(); const fields=cleanDefinition(p);
     await this.verifyAgent(fields.defaultAgentId); principal.current();

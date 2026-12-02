@@ -1,6 +1,6 @@
 {
   "name": "@local/lazykins-command-desk",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "Independent Command Desk durable priority queue for OpenClaw",

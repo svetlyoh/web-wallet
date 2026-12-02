@@ -14,9 +14,9 @@
   color-scheme: dark; background: var(--bg); color: var(--text); font-family: var(--font-body);
 }
 .shell--command-deck:not(.shell--mobile-nav):not(.shell--settings) { grid-template-columns: 256px minmax(0,1fr) 0; grid-template-areas: "nav topbar topbar" "nav notice queue" "nav content queue"; }
-.shell--command-deck.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings) { grid-template-columns: 256px minmax(0,1fr) 280px; }
+.shell--command-deck.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings) { grid-template-columns: 256px minmax(400px,1fr) var(--command-inspector-width, clamp(280px,25vw,45vw)); }
 .shell--command-deck.shell--nav-collapsed:not(.shell--mobile-nav):not(.shell--settings) { grid-template-columns: 0 minmax(0,1fr) 0; }
-.shell--command-deck.shell--nav-collapsed.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings) { grid-template-columns: 0 minmax(0,1fr) 280px; }
+.shell--command-deck.shell--nav-collapsed.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings) { grid-template-columns: 0 minmax(400px,1fr) var(--command-inspector-width, clamp(280px,25vw,45vw)); }
 .shell--command-deck .topbar, .shell--command-deck .topnav-shell { height: 48px; }
 .shell--command-deck .topbar { display: block; background: #111218; border-bottom: 1px solid var(--border); }
 .shell--command-deck .topbar .topbar-nav-toggle { display: inline-flex; }
@@ -121,3 +121,18 @@
 .command-deck-target { margin: 4px 0; font-size: 11px; overflow-wrap: anywhere; color: var(--muted); }
 
 .command-quick-tasks button,.command-quick-tasks select,.command-task-sheet button,.command-task-sheet select{min-height:44px}.command-quick-tasks input,.command-task-sheet input,.command-task-sheet textarea{max-width:100%;box-sizing:border-box}.command-task-sheet{max-width:min(92vw,520px);max-height:85vh;overflow:auto}.command-quick-tasks pre{overflow-wrap:anywhere}
+
+/* The inspector shares the existing chat shell; it never mounts another chat. */
+.shell--command-deck > .command-deck-queue { position:relative; }
+.command-inspector-resizer { position:absolute;inset:0 auto 0 0;width:8px;cursor:col-resize;touch-action:none;z-index:2; }
+.command-inspector-resizer:focus-visible { outline:2px solid #F0BE62;outline-offset:-2px; }
+.command-deck-header-actions { flex-wrap:wrap;min-width:0; }
+.command-deck-header-actions button,.command-deck-header-actions a { min-height:44px; }
+.command-deck-header-actions .lazykins-back-bar { margin:0;padding:0;border:0; }
+.command-deck-queue pre { white-space:pre-wrap;overflow-wrap:anywhere; }
+@media(max-width:1320px){.command-inspector-resizer{display:none;}}
+
+.shell--quiet-desk.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings) { grid-template-areas:"nav topbar topbar" "nav notice queue" "nav content queue";grid-template-columns:208px minmax(400px,1fr) var(--command-inspector-width,clamp(280px,25vw,45vw)); }
+.shell--quiet-desk.shell--nav-collapsed.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings) { grid-template-columns:0 minmax(400px,1fr) var(--command-inspector-width,clamp(280px,25vw,45vw)); }
+.shell--lazykins-installed > .command-deck-queue { position:relative; }
+@media(max-width:1320px){.shell--quiet-desk.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings){grid-template-columns:208px minmax(0,1fr) 0;}.shell--quiet-desk.shell--nav-collapsed.shell--command-queue-open:not(.shell--mobile-nav):not(.shell--settings){grid-template-columns:0 minmax(0,1fr) 0;}}

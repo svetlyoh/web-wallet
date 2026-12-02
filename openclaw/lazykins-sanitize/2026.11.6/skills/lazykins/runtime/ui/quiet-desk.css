@@ -149,3 +149,9 @@
 .shell--quiet-desk .lazykins-back-bar { flex: none; padding: 0 0 12px; }
 .shell--quiet-desk .lazykins-back-to-chat { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; color: var(--text); text-decoration: none; white-space: nowrap; }
 .shell--quiet-desk .lazykins-back-to-chat svg { width: 18px; height: 18px; }
+
+/* Reserve separate header slots for navigation and appearance controls. */
+:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell { display:flex;flex-wrap:wrap;height:auto;min-height:var(--shell-topbar-height);gap:4px; }
+:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell__actions { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;min-width:0; }
+:is(.shell--quiet-desk,.shell--command-deck) .topbar-nav-toggle { position:static;flex:none;min-width:44px;min-height:44px; }
+@media(max-width:768px){:is(.shell--quiet-desk,.shell--command-deck) .topbar { height:auto;min-height:var(--shell-topbar-height); } .command-deck-header-actions .lazykins-back-to-chat span{display:none;} }

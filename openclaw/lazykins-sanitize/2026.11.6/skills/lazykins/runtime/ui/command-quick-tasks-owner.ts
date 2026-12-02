@@ -5,10 +5,10 @@ import { LAZYKINS_VERSION, quietDeskStorageKey } from './quiet-desk-preference.t
 import { getSafeLocalStorage } from '../local-storage.ts';
 
 export type QuickDefinition={id:string;revision:number;title:string;instructions:string;defaultAgentId:string;notificationPolicy:string;resultFormat:string;favorite:boolean;aliases:string[];updatedAt:number};
-export type QuickRun={id:string;definitionId:string;title:string;actualAgentId:string;state:string;createdAt:number;result:string;resultTruncated?:boolean;error?:string;sessionKey?:string;notificationReady:boolean};
-type Result={schemaVersion:1;revision:number;definitions:QuickDefinition[];runs:QuickRun[]};
+export type QuickRun={id:string;definitionId:string;title:string;actualAgentId:string;state:string;createdAt:number;result:string;resultTruncated?:boolean;error?:string;sessionKey?:string;notificationPolicy:string;eventRevision:string;unread:boolean;notificationReady:boolean};
+type Result={schemaVersion:1;revision:number;definitions:QuickDefinition[];runs:QuickRun[];nextOffset:number|null};
 export class QuickTasksOwner {
-  result:Result|null=null;busy=false;stale=true;error='';private live=false;private generation=0;private readEpoch=0;
+  offset=0;detail:QuickRun|null=null;result:Result|null=null;busy=false;stale=true;error='';private live=false;private generation=0;private readEpoch=0;private detailEpoch=0;
   private readonly scope:string;
   private readonly changes=createChangeListeners({snapshot:true});readonly subscribe=this.changes.subscribe;
   constructor(readonly context:ApplicationContext){this.scope=quietDeskStorageKey(context);}
@@ -16,19 +16,27 @@ export class QuickTasksOwner {
   bind():()=>void {
     this.live=true;let client=this.context.gateway.snapshot.client;let phase=this.context.gateway.snapshot.phase;
     const stop=this.context.gateway.subscribe(()=>{const s=this.context.gateway.snapshot;
-      if(client!==s.client || phase!==s.phase || !this.can()){client=s.client;phase=s.phase;this.generation++;this.result=null;this.stale=true;this.busy=false;this.changes.publish();if(this.can())void this.refresh();}});
+      if(client!==s.client || phase!==s.phase || !this.can()){client=s.client;phase=s.phase;this.generation++;this.offset=0;this.detail=null;this.result=null;this.stale=true;this.busy=false;this.changes.publish();if(this.can())void this.refresh();}});
     const events=this.context.gateway.subscribeEvents(e=>{if(e.event==='plugin.lazykins-command-desk.changed')void this.refresh();});
     void this.refresh();return ()=>{this.live=false;this.generation++;stop();events();};
   }
   async refresh():Promise<void>{
     if(!this.live || !this.can())return;
     const client=this.context.gateway.snapshot.client!,generation=this.generation,epoch=++this.readEpoch;
-    try{const result=await client.request<Result>('commanddesk.recipes.list',{});
+    try{const result=await client.request<Result>('commanddesk.recipes.list',{offset:this.offset});
       if(!this.live || epoch!==this.readEpoch || generation!==this.generation || client!==this.context.gateway.snapshot.client || !this.can())return;
       if(result.schemaVersion!==1 || !Array.isArray(result.definitions) || !Array.isArray(result.runs))throw new Error('Unsupported Quick Tasks backend.');
       if(result.revision>=(this.result?.revision ?? -1)){this.result=result;this.stale=false;}
     }catch(error){if(epoch===this.readEpoch && generation===this.generation){this.error=String(error);this.stale=true;}}
     this.changes.publish();
+  }
+  async page(offset:number):Promise<void>{this.offset=offset;this.detail=null;await this.refresh();}
+  async inspect(id:string):Promise<void>{
+    if(!this.live || !this.can('runs.get'))return;
+    const generation=this.generation,client=this.context.gateway.snapshot.client!,epoch=++this.detailEpoch;
+    try{const run=await client.request<QuickRun>('commanddesk.runs.get',{id});
+      if(this.live && epoch===this.detailEpoch && generation===this.generation && client===this.context.gateway.snapshot.client && this.can('runs.get')){this.detail=run;this.changes.publish();}
+    }catch(error){if(this.live && generation===this.generation){this.error=String(error);this.changes.publish();}}
   }
   async mutate(method:string,params:Record<string,unknown>):Promise<boolean>{
     if(this.busy || this.stale || !this.can(method))return false;

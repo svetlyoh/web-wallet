@@ -1,3 +1,4 @@
+import { CommandInspectorResize } from './command-inspector-resize.tsx';
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { ModalDialog } from "../components/modal-dialog.tsx";
 import { useApplication } from "../lib/reactive/context.ts";
@@ -86,7 +87,7 @@ function CommandQueuePanel(props:Props) {
   // Retain the desktop projection while the responsive drawer is closed.
   // Hiding this surface avoids disposing its owner subscriptions on resize.
   return <>
-    <aside class="command-deck-queue" aria-label="Command Deck task queue" hidden={narrow() || props.open === false}><Content/></aside>
+    <aside class="command-deck-queue" aria-label="Command Deck task queue" hidden={narrow() || props.open === false}><CommandInspectorResize/><Content/></aside>
     <ModalDialog open={narrow() && props.open === true} label="Command Deck task queue" onOpenChange={open=>{if(!open)props.onOpenChange(false);}}><section class="command-deck-queue command-deck-queue--drawer"><Content/></section></ModalDialog>
   </>;
 }

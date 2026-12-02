@@ -77,12 +77,13 @@ export default {
     api.registerCommand({name:'deck',description:'Open saved Quick Tasks and history',channels:['telegram'],acceptsArgs:true,requireAuth:true,
       handler:ctx=>stopping ? {text:'Quick Tasks service is unavailable.'} : telegram.command(ctx)});
     for(const [method,invoke] of Object.entries({
-      'recipes.list':(p,args)=>recipes.list(p),
+      'recipes.list':(p,args)=>recipes.list(p,args),
       'recipes.get':async(p,args)=>{const result=await recipes.list(p);const d=result.definitions.find(d=>d.id===args.id);if(!d)throw new Error('Task unavailable.');return d;},
       'recipes.save':(p,args)=>recipes.save(p,args),
       'recipes.archive':(p,args)=>recipes.archive(p,args),
       'recipes.run':(p,args)=>recipes.run(p,args),
-      'runs.list':async(p)=>({runs:(await recipes.list(p)).runs}),
+      'runs.list':async(p,args)=>{const r=await recipes.list(p,args);return {runs:r.runs,nextOffset:r.nextOffset};},
+      'runs.read':(p,args)=>recipes.markRead(p,args),
       'runs.get':async(p,args)=>{const r=(await recipes.list(p,{runId:args.id})).runs.find(r=>r.id===args.id);if(!r)throw new Error('Run unavailable.');return r;},
     })) api.registerGatewayMethod(`commanddesk.${method}`,async request=>{
       try {

@@ -30,3 +30,23 @@ test('Telegram account links isolate history and forwarded callbacks do not reve
  assert.ok(card.channelData.telegram.buttons.flat().every(button=>['History','Back'].includes(button.text)));
 });
 test('v1 storage backup and migration preserve queue bytes',async t=>{const dir=await mkdtemp(path.join(os.tmpdir(),'quick-migrate-'));await mkdir(path.join(dir,'lazykins-command-desk'));const file=path.join(dir,'lazykins-command-desk/tasks.sqlite3');const db=new DatabaseSync(file);db.exec('CREATE TABLE records(key TEXT PRIMARY KEY,value TEXT,revision INTEGER); PRAGMA user_version=1');db.prepare('INSERT INTO records VALUES(?,?,?)').run('queue-v1',JSON.stringify({schemaVersion:1,revision:3,tasks:[{id:'preserved'}]}),1);db.close();const store=new QueueStore(dir);try{assert.equal((await store.observe('queue-v1')).value.tasks[0].id,'preserved');assert.ok((await readdir(path.dirname(file))).some(x=>x.startsWith('before-quick-tasks-')));}finally{await store.close();await rm(dir,{recursive:true,force:true});}});
+
+test('inbox read state persists, stays private and new native evidence becomes unread',async t=>{
+ const f=await fixture(t),p=principal('owner');await f.owner.run(p,{id:f.d.id,expectedRevision:1,idempotencyKey:'inbox'});
+ let r=(await f.owner.list(p)).runs[0];assert.equal(r.unread,true);
+ await assert.rejects(f.owner.markRead(principal('other'),{id:r.id,eventRevision:r.eventRevision}),/changed/);
+ await f.owner.markRead(p,{id:r.id,eventRevision:r.eventRevision});
+ const resumed=new RecipeOwner(f.queue,f.owner.verifyAgent);await resumed.initialize();assert.equal((await resumed.list(p)).runs[0].unread,false);
+ const jobs=[];await f.queue.reconcile({isEnabled:async()=>true,list:async()=>jobs,add:async j=>{jobs.push({...j,id:'inbox-job'});return {id:'inbox-job'};}},()=>true);
+ await f.queue.nativeEvent({action:'finished',jobId:'inbox-job',completionStatus:'succeeded',summary:'Finished',sessionKey:'agent:cruz:cron:inbox-job'});
+ const fresh=(await resumed.list(p)).runs[0];assert.equal(fresh.unread,true);assert.equal(fresh.result,'Finished');
+ await assert.rejects(resumed.markRead(p,{id:r.id,eventRevision:r.eventRevision}),/changed/);
+ await resumed.markRead(p,{id:fresh.id,eventRevision:fresh.eventRevision});assert.equal((await resumed.list(p)).runs[0].notificationReady,true);assert.equal((await resumed.list(p)).runs[0].unread,false);
+});
+test('inbox pages retain all owned runs without disclosing snapshots',async t=>{
+ const f=await fixture(t),p=principal('owner'),o=await f.owner.read();
+ for(let i=0;i<205;i++)o.value.runs.push({id:String(i),ownerPrincipal:i===0 ? 'other' : 'owner',definitionId:f.d.id,title:'Private',actualAgentId:'cruz',state:'admitting',instructions:'secret',createdAt:i});
+ await f.owner.write(o);const first=await f.owner.list(p),second=await f.owner.list(p,{offset:first.nextOffset}),third=await f.owner.list(p,{offset:second.nextOffset});
+ assert.deepEqual([first.runs.length,second.runs.length,third.runs.length],[100,100,4]);assert.equal(third.nextOffset,null);
+ assert.equal(new Set([...first.runs,...second.runs,...third.runs].map(r=>r.id)).size,204);assert.equal(first.runs[0].instructions,undefined);
+});
