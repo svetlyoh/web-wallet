@@ -29,7 +29,7 @@ def selected_files():
 def main():
     manifest = ctl.Controller(SimpleNamespace(state_dir=BASE), BASE / "skills/lazykins/runtime/payload").verified_payload()
     proof = json.loads((BASE / "skills/lazykins/runtime/evidence/final/results.json").read_text(encoding="utf-8"))
-    if proof.get("passed") is not True or proof.get("version") != ctl.VERSION or proof.get("sha") != ctl.SHA or proof.get("verifiedModes") != ["openclaw", "quiet", "command"] or proof.get("packageRevision") != "helm-r7.1":
+    if proof.get("passed") is not True or proof.get("version") != ctl.VERSION or proof.get("sha") != ctl.SHA or proof.get("verifiedModes") != ["openclaw", "quiet", "command"] or proof.get("packageRevision") != "desktop-r9":
         raise RuntimeError("Production browser verification for this exact source is required before packaging")
     compatibility = json.loads((BASE / "compatibility.json").read_text(encoding="utf-8"))
     compatibility.update(status="production build and browser fixtures passed", browserFixtureVerified=True,

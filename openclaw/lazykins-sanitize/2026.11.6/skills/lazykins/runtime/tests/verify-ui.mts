@@ -233,7 +233,8 @@ try {
   await commandPage.locator(".command-deck-task:visible").getByText("Inspect draft",{exact:true}).waitFor();
   assert.equal(Math.round(await commandPage.locator(".shell-nav").evaluate(e=>e.getBoundingClientRect().width)),256);
   assert.equal(Math.round(await commandPage.locator(".command-deck-rail").evaluate(e=>e.getBoundingClientRect().width)),56);
-  assert.equal(Math.round(await commandPage.locator(".command-deck-queue:visible").evaluate(e=>e.getBoundingClientRect().width)),280);
+  const inspectorWidth=await commandPage.locator(".command-deck-queue:visible").evaluate(e=>e.getBoundingClientRect().width);
+  assert(inspectorWidth>=280 && inspectorWidth<=1440*.45);
   assert.equal((await commandGateway.getRequests("chat.send")).length,0);
   assert.equal((await commandGateway.getRequests("sessions.create")).length,0);
   assert.equal((await commandGateway.getRequests("commanddesk.tasks.create")).length,0);
@@ -400,12 +401,14 @@ try {
   const childKey="agent:jace:subagent:crew-proof";
   let childRunning=true;
   const child=()=>({key:childKey,sessionId:"crew-proof-child",kind:"direct",label:"Inspect synthetic draft",spawnedBy:"agent:helm:main",updatedAt:Date.now(),status:childRunning ? "running" : "completed",hasActiveRun:childRunning,activeRunIds:childRunning ? ["crew-proof-run"] : []});
+  const quickMethods=["recipes.list","recipes.save","recipes.run","runs.get","runs.read"].map(name=>`commanddesk.${name}`);
+  const quickDefinition={id:"quick-stock",revision:1,title:"Check stock",instructions:"Check stock only.",defaultAgentId:"cruz",notificationPolicy:"summary",resultFormat:"brief",favorite:true,aliases:["stock"],updatedAt:Date.now()};
   const crewGateway=await installMockGateway(crewPage,{
     serverVersion:"2026.11.6",controlUiBuildSource:"configured",presenceUsers:[{self:true,id:"crew-profile",name:"Crew operator"}],
     sessions:[...crewSessions,child()],
-    featureMethods:[...defaultControlUiFeatureMethods,"agents.list","agents.files.get","sessions.describe","sessions.resolve"],
+    featureMethods:[...defaultControlUiFeatureMethods,...quickMethods,"agents.list","agents.files.get","sessions.describe","sessions.resolve"],
     sessionTranscripts:Object.fromEntries(crewSessions.map(row=>[row.key,{messages:[{role:"assistant",content:[{type:"text",text:`Synthetic transcript for ${row.label}`}]}]}])),
-    methodResponses:{"agents.list":{agents:crewAgentRows,defaultId:"main",mainKey:"main",scope:"per-sender"}},
+    methodResponses:{"agents.list":{agents:crewAgentRows,defaultId:"main",mainKey:"main",scope:"per-sender"},"commanddesk.recipes.list":{schemaVersion:1,revision:1,definitions:[quickDefinition],runs:[]},"commanddesk.recipes.run":{id:"quick-run"}},
   },{requestHandlers:{
     "agents.files.get":async(params:unknown)=>{
       const query=params as {agentId:string;name:string};
@@ -429,6 +432,60 @@ try {
   assert(crewBounds.every((row,index)=>row.height>=60 && (!index || row.top>=crewBounds[index-1].bottom)));
   await crewPage.screenshot({path:path.join(proof,"command-deck-crew-installed-1440.png"),animations:"disabled"});
   await crewPage.getByRole("button",{name:"Not now",exact:true}).click();
+  const quick=crewPage.locator('.command-quick-tasks:visible');
+  await quick.locator('.command-deck-task strong').filter({hasText:'Check stock'}).waitFor();
+  await quick.getByRole('button',{name:'Options',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Run task options',exact:true}).waitFor({state:'visible'});
+  // The native dialog's content is slotted light DOM, outside the internal dialog node.
+  const runSheet=crewPage.locator('.command-task-sheet:visible');
+  await runSheet.getByLabel('Agent',{exact:true}).selectOption('jace');
+  await runSheet.getByLabel('Notify me in this panel',{exact:true}).selectOption('off');
+  await runSheet.getByLabel('This time',{exact:true}).fill('Today only');
+  await runSheet.getByRole('button',{name:'Run now',exact:true}).dblclick();
+  const quickRun=await crewGateway.waitForRequest('commanddesk.recipes.run');
+  assert.equal((quickRun.params as any).agentId,'jace');
+  assert.equal((quickRun.params as any).notificationPolicy,'off');
+  assert.equal((quickRun.params as any).thisTime,'Today only');
+  assert.equal((await crewGateway.getRequests('commanddesk.recipes.run')).length,1);
+  assert.equal((await crewGateway.getRequests('commanddesk.recipes.save')).length,0);
+  await crewPage.screenshot({path:path.join(proof,'command-deck-quick-tasks.png'),animations:'disabled'});
+  await crewPage.getByRole('dialog',{name:'Run task options',exact:true}).waitFor({state:'hidden'});
+  const inboxRun={id:'inbox-proof',definitionId:quickDefinition.id,title:'Check stock',actualAgentId:'jace',state:'completed',createdAt:Date.now(),result:'Synthetic stock result',notificationPolicy:'off',notificationReady:false,eventRevision:'proof-event',unread:true};
+  await crewGateway.setMethodResponse('commanddesk.recipes.list',{schemaVersion:1,revision:2,definitions:[quickDefinition],runs:[inboxRun],nextOffset:null});
+  await crewGateway.setMethodResponse('commanddesk.runs.get',inboxRun);
+  await quick.getByRole('button',{name:'Reconcile tasks',exact:true}).click();
+  await quick.getByRole('button',{name:'Results & Attention',exact:true}).click();
+  const inbox=quick.getByRole('region',{name:'Results and attention inbox',exact:true});
+  await inbox.getByRole('button',{name:'Read result',exact:true}).click();
+  await inbox.getByText('Synthetic stock result',{exact:true}).waitFor();
+  await quick.getByRole('button',{name:'Schedule',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Routine preview',exact:true}).waitFor();
+  assert(await crewPage.getByRole('button',{name:'Enable routine unavailable',exact:true}).isDisabled());
+  await crewPage.getByRole('button',{name:'Back to tasks',exact:true}).click();
+  await crewPage.getByRole('button',{name:'Search tasks',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor();
+  await crewPage.getByRole('button',{name:'Close search',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor({state:'hidden'});
+  await crewPage.getByRole('button',{name:'Search tasks',exact:true}).press('Control+k');
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor();
+  await crewPage.getByRole('button',{name:'Close search',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor({state:'hidden'});
+  const separator=crewPage.getByRole('separator',{name:'Resize results panel',exact:true});
+  await separator.focus();await separator.press('ArrowLeft');await crewPage.waitForFunction(()=>document.querySelector('.command-inspector-resizer')?.getAttribute('aria-valuenow')==='27');
+  for(const width of [360,768,1366,1920]){
+    await crewPage.setViewportSize({width,height:900});
+    assert(await crewPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await crewPage.waitForFunction(()=>{const h=document.querySelector('.topbar')!.getBoundingClientRect(),c=document.querySelector('.command-deck-crew-surface')!.getBoundingClientRect();return h.bottom<=c.top+1;});
+    const overlap=await crewPage.evaluate(()=>{
+      const header=document.querySelector('.topbar')!.getBoundingClientRect();
+      const crew=document.querySelector('.command-deck-crew-surface')!.getBoundingClientRect();
+      return {headerBottom:header.bottom,crewTop:crew.top};
+    });
+    assert(overlap.headerBottom<=overlap.crewTop+1,`Header covered crew at ${width}px`);
+    await crewPage.screenshot({path:path.join(proof,`desktop-r9-${width}.png`),animations:'disabled'});
+  }
+  await crewPage.setViewportSize({width:1440,height:900});
+  observations.push('Quick Tasks production UI: saved title, per-run Jace/Off/Today only override, double-click admission once, no defaults write. Gateway is synthetic.');
   await crewPage.locator(".command-helm-delegation").waitFor();
   await crewPage.locator(".command-helm-delegation summary").click();
   await crewPage.locator(".command-helm-child").getByText("Jace",{exact:true}).waitFor();
@@ -515,10 +572,10 @@ try {
   await stylePage.locator(".agent-chat__composer-combobox textarea").waitFor({state:"visible"});
   await styleFailure.close();
   observations.push("A missing local appearance stylesheet blocks malformed work UI and exposes a visible Reload action and host rollback guidance.");
-  await fs.writeFile(path.join(proof,"results.json"),JSON.stringify({passed:true,verifiedModes:["openclaw","quiet","command"],packageRevision:"helm-r7.1",version:"2026.11.6",sha:"06afb10d3272cc9deaf38ca6a3b7b839d5935638",observations,limits:["Synthetic Gateway fixture, no real provider or Linux deployment exercised.","CSS zoom is not native browser zoom.","Workboard route is a native plugin destination; plugin execution and legacy streaming/gear integrations need host verification."]},null,2));
+  await fs.writeFile(path.join(proof,"results.json"),JSON.stringify({passed:true,verifiedModes:["openclaw","quiet","command"],packageRevision:"desktop-r9",version:"2026.11.6",sha:"06afb10d3272cc9deaf38ca6a3b7b839d5935638",observations,limits:["Synthetic Gateway fixture, no real provider or Linux deployment exercised.","CSS zoom is not native browser zoom.","Workboard route is a native plugin destination; plugin execution and legacy streaming/gear integrations need host verification."]},null,2));
   console.log(JSON.stringify({passed:true,proof,observations}));
 } catch (error) {
-  console.error("Mode verification failed:",error);
+  console.error("Mode verification failed:",error,JSON.stringify(crewErrors));
   if(activePage && !activePage.isClosed()) {
     await activePage.screenshot({path:path.join(proof,"failure.png"),timeout:5000}).catch(()=>{});
     await fs.writeFile(path.join(proof,"route-diagnostics.json"),JSON.stringify({errors:crewErrors,...await activePage.evaluate(()=>({snapshot:window.openclawControlUi?.snapshot(),requests:window.openclawControlUiE2eGateway?.findRequests().filter(request=>["chat.history","chat.startup","sessions.describe","sessions.resolve","sessions.dispatch"].includes(request.method))}))},null,2));

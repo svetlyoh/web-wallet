@@ -149,3 +149,20 @@
 .shell--quiet-desk .lazykins-back-bar { flex: none; padding: 0 0 12px; }
 .shell--quiet-desk .lazykins-back-to-chat { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; color: var(--text); text-decoration: none; white-space: nowrap; }
 .shell--quiet-desk .lazykins-back-to-chat svg { width: 18px; height: 18px; }
+
+
+/* Keep the trailing menu in its own slot at every width. */
+:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell { display:grid;grid-template-columns:minmax(0,1fr) auto 44px;grid-template-areas:"identity actions menu";gap:8px; }
+:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell > openclaw-tooltip:first-child { grid-area:menu;display:inline-flex;width:44px;justify-self:end; }
+:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell__content { grid-area:identity;min-width:0; }
+:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell__actions { grid-area:actions;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;min-width:0; }
+:is(.shell--quiet-desk,.shell--command-deck) .topbar-nav-toggle { position:static;min-width:44px;min-height:44px;transform:none;margin:0;color:var(--text);background:var(--bg-elevated); }
+.command-deck-header-actions .lazykins-back-bar { margin:0;padding:0; }
+.command-deck-header-actions .lazykins-back-to-chat { display:inline-flex;align-items:center;gap:8px;min-height:44px; }
+@media(max-width:1099px){
+  .shell--lazykins-installed:is(.shell--quiet-desk,.shell--command-deck) { --shell-topbar-height:104px !important; grid-template-rows:104px auto minmax(0,1fr) !important; }
+  .shell--lazykins-installed:is(.shell--quiet-desk,.shell--command-deck) .topbar,.shell--lazykins-installed:is(.shell--quiet-desk,.shell--command-deck) .topnav-shell { height:104px; }
+  :is(.shell--quiet-desk,.shell--command-deck) .topnav-shell { grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"actions menu"; }
+  :is(.shell--quiet-desk,.shell--command-deck) .topnav-shell__content { display:none; }
+  .command-deck-header-actions .lazykins-back-to-chat span { display:none; }
+}

@@ -1,3 +1,6 @@
+import { writeDesktopPreference } from './command-desktop-storage.ts';
+import { readQuietDeskMode } from './quiet-desk-preference.ts';
+import { CommandInspectorResize } from './command-inspector-resize.tsx';
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { ModalDialog } from "../components/modal-dialog.tsx";
 import { useApplication } from "../lib/reactive/context.ts";
@@ -7,14 +10,15 @@ import { sessionNavigationTarget } from "../lib/sessions/route-navigation.ts";
 import { quietDeskStorageKey } from "./quiet-desk-preference.ts";
 import { CommandQueueOwner } from "./command-queue-owner.ts";
 import { describeSchedule, resolveDeskSchedule } from "./command-deck-schedule.ts";
+import { CommandQuickTasks } from './command-quick-tasks.tsx';
 
-type Props = { sessionKey:string;open:boolean|undefined;onOpenChange(open:boolean):void };
+type Props = { mode?:string;sessionKey:string;open:boolean|undefined;onOpenChange(open:boolean):void };
 export function CommandDeckQueue(props:Props) {
   const context=useApplication();
   const gateway=projectOwner(context.gateway,owner=>owner.snapshot);
-  const scope=()=>{gateway.read();return quietDeskStorageKey(context);};
+  const scope=()=>{gateway.read();return quietDeskStorageKey(context)+":"+(props.mode || readQuietDeskMode(context));};
   // A changed authenticated profile retires its forms and pending read owner.
-  return <Show when={scope()} keyed>{()=> <CommandQueuePanel sessionKey={props.sessionKey} open={props.open} onOpenChange={props.onOpenChange}/>}</Show>;
+  return <Show when={scope()} keyed>{()=> <CommandQueuePanel sessionKey={props.sessionKey} open={props.open} onOpenChange={open=>{writeDesktopPreference(quietDeskStorageKey(context)+(readQuietDeskMode(context)==='quiet' ? ':quiet-inspector-open' : ':command-inspector-open'),open ? 'yes' : 'no');props.onOpenChange(open);}}/>}</Show>;
 }
 function CommandQueuePanel(props:Props) {
   const context=useApplication();
@@ -48,6 +52,7 @@ function CommandQueuePanel(props:Props) {
   };
   function Content(){return <>
     <header><h2>{new Text("Task queue")}</h2><button type="button" aria-label="Close task queue" onClick={()=>props.onOpenChange(false)}>Close</button></header>
+    <CommandQuickTasks/>
     <Show when={can("list")} fallback={<div class="command-deck-unavailable" role="status"><p>{new Text("Priority queue unavailable. Install the matching optional Command Deck backend and reconnect as an administrator.")}</p><button type="button" onClick={()=>context.navigate("activity")}>{new Text("Open native activity")}</button></div>}>
       <p class="command-deck-note" role="status">{state().result ? `${state().result!.capabilities.concurrency} worker · ${state().result!.capabilities.scope}` : "Queue state unavailable"}{state().stale ? " · stale" : ""}</p>
       <Show when={state().result?.capabilities.schedulerEnabled === false}><p class="command-deck-error">{new Text("Native scheduler is disabled. Queued work cannot start.")}</p></Show>
@@ -84,7 +89,7 @@ function CommandQueuePanel(props:Props) {
   // Retain the desktop projection while the responsive drawer is closed.
   // Hiding this surface avoids disposing its owner subscriptions on resize.
   return <>
-    <aside class="command-deck-queue" aria-label="Command Deck task queue" hidden={narrow() || props.open === false}><Content/></aside>
+    <aside class="command-deck-queue" aria-label="Command Deck task queue" hidden={narrow() || props.open === false}><CommandInspectorResize/><Content/></aside>
     <ModalDialog open={narrow() && props.open === true} label="Command Deck task queue" onOpenChange={open=>{if(!open)props.onOpenChange(false);}}><section class="command-deck-queue command-deck-queue--drawer"><Content/></section></ModalDialog>
   </>;
 }

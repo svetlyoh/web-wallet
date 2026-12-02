@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm,mkdir,readdir} from 'node:fs/promises';
+import os from 'node:os';import path from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {QueueStore} from '../store.js';import {QueueOwner} from '../queue.js';
+import {RecipeOwner,browserPrincipal} from '../recipes.js';import {TelegramMenu} from '../telegram-menu.js';
+const principal=id=>({id,current(){}});
+async function fixture(t){const dir=await mkdtemp(path.join(os.tmpdir(),'quick-tasks-'));const store=new QueueStore(dir);t.after(async()=>{await store.close();await rm(dir,{recursive:true,force:true});});const queue=new QueueOwner(store);await queue.initialize();let allowed=true;const verify=async(id,proof)=>{if(!allowed || !['helm','jace','cruz'].includes(id) || (proof && proof!=='proof'))throw new Error('Worker changed');return 'proof';};queue.verifyQuickTask=m=>verify(m.actualAgentId,m.agentProof);const owner=new RecipeOwner(queue,verify);await owner.initialize();const d=await owner.save(principal('owner'),{title:'Check stock',instructions:'Check only. Do not send messages.',defaultAgentId:'cruz',notificationPolicy:'summary',resultFormat:'brief',aliases:['stock']});return {dir,store,queue,owner,d,revoke:()=>allowed=false};}
+test('one-time overrides, persistent dedupe and private results',async t=>{const f=await fixture(t),p=principal('owner');const input={id:f.d.id,expectedRevision:1,agentId:'jace',notificationPolicy:'off',thisTime:'today',idempotencyKey:'click'};
+ const [a,b]=await Promise.all([f.owner.run(p,input),f.owner.run(p,input)]);assert.equal(a.id,b.id);assert.equal((await f.queue.list()).tasks.length,1);
+ const second=new RecipeOwner(f.queue,f.owner.verifyAgent);await second.initialize();assert.equal((await second.run(p,input)).id,a.id);
+ assert.equal((await f.owner.list(principal('other'))).definitions.length,0);assert.equal((await f.owner.list(principal('other'))).runs.length,0);
+ const d=(await f.owner.list(p)).definitions[0];assert.equal(d.defaultAgentId,'cruz');assert.equal(d.notificationPolicy,'summary');
+ const jobs=[];const cron={isEnabled:async()=>true,list:async()=>jobs,add:async j=>{jobs.push({...j,id:'native'});return {id:'native'};}};
+ await f.queue.reconcile(cron,()=>true);assert.equal(jobs[0].agentId,'jace');assert.equal(jobs[0].sessionTarget,'isolated');assert.deepEqual(jobs[0].delivery,{mode:'none'});assert.equal(jobs[0].failureAlert,false);
+ await f.queue.nativeEvent({action:'finished',jobId:'native',completionStatus:'succeeded',summary:'No new stock.',sessionKey:'agent:jace:cron:native'});
+ const r=(await f.owner.list(p)).runs[0];assert.equal(r.result,'No new stock.');assert.equal(r.notificationReady,false);assert.equal(r.state,'completed');
+ await assert.rejects(f.owner.run(p,{...input,agentId:'cruz'}),/different work/);
+});
+test('stale task, missing identity, revoked worker and unknown acknowledgment fail closed',async t=>{const f=await fixture(t),p=principal('owner');assert.throws(()=>browserPrincipal({params:{ownerPrincipal:'owner'}}),/administrator profile/);
+ await assert.rejects(f.owner.run(principal('stranger'),{id:f.d.id,expectedRevision:1,idempotencyKey:'x'}),/changed/);
+ await f.owner.save(p,{...f.d,title:'New title',expectedRevision:1});await assert.rejects(f.owner.run(p,{id:f.d.id,expectedRevision:1,idempotencyKey:'x'}),/changed/);
+ await f.owner.run(p,{id:f.d.id,expectedRevision:2,idempotencyKey:'y'});f.revoke();let adds=0;await f.queue.reconcile({isEnabled:async()=>true,list:async()=>[],add:async()=>adds++},()=>true);assert.equal(adds,0);assert.equal((await f.queue.list()).tasks[0].status,'blocked');
+});
+test('Telegram account links isolate history and forwarded callbacks do not reveal tasks',async t=>{const f=await fixture(t);const menu=new TelegramMenu(f.owner,{telegramOwners:[{senderId:'42',accountId:'default',profileId:'owner'}]});const ctx={channel:'telegram',isAuthorizedSender:true,senderId:'42',accountId:'default',from:'telegram:42'};
+ const reply=await menu.command(ctx);assert.match(reply.text,/unavailable/);const callback=reply.channelData.telegram.buttons[0][0].callback_data;assert.ok(Buffer.byteLength(callback)<=64);
+ const card=await menu.command({...ctx,args:callback.split(' ')[1]});assert.match(card.text,/Check stock/);
+ const forwarded=await menu.command({...ctx,senderId:'99',args:callback.split(' ')[1]});assert.doesNotMatch(forwarded.text,/Check stock/);
+ assert.ok(card.channelData.telegram.buttons.flat().every(button=>['History','Back'].includes(button.text)));
+});
+test('v1 storage backup and migration preserve queue bytes',async t=>{const dir=await mkdtemp(path.join(os.tmpdir(),'quick-migrate-'));await mkdir(path.join(dir,'lazykins-command-desk'));const file=path.join(dir,'lazykins-command-desk/tasks.sqlite3');const db=new DatabaseSync(file);db.exec('CREATE TABLE records(key TEXT PRIMARY KEY,value TEXT,revision INTEGER); PRAGMA user_version=1');db.prepare('INSERT INTO records VALUES(?,?,?)').run('queue-v1',JSON.stringify({schemaVersion:1,revision:3,tasks:[{id:'preserved'}]}),1);db.close();const store=new QueueStore(dir);try{assert.equal((await store.observe('queue-v1')).value.tasks[0].id,'preserved');assert.ok((await readdir(path.dirname(file))).some(x=>x.startsWith('before-quick-tasks-')));}finally{await store.close();await rm(dir,{recursive:true,force:true});}});
+
+test('inbox read state persists, stays private and new native evidence becomes unread',async t=>{
+ const f=await fixture(t),p=principal('owner');await f.owner.run(p,{id:f.d.id,expectedRevision:1,idempotencyKey:'inbox'});
+ let r=(await f.owner.list(p)).runs[0];assert.equal(r.unread,true);
+ await assert.rejects(f.owner.markRead(principal('other'),{id:r.id,eventRevision:r.eventRevision}),/changed/);
+ await f.owner.markRead(p,{id:r.id,eventRevision:r.eventRevision});
+ const resumed=new RecipeOwner(f.queue,f.owner.verifyAgent);await resumed.initialize();assert.equal((await resumed.list(p)).runs[0].unread,false);
+ const jobs=[];await f.queue.reconcile({isEnabled:async()=>true,list:async()=>jobs,add:async j=>{jobs.push({...j,id:'inbox-job'});return {id:'inbox-job'};}},()=>true);
+ await f.queue.nativeEvent({action:'finished',jobId:'inbox-job',completionStatus:'succeeded',summary:'Finished',sessionKey:'agent:cruz:cron:inbox-job'});
+ const fresh=(await resumed.list(p)).runs[0];assert.equal(fresh.unread,true);assert.equal(fresh.result,'Finished');
+ await assert.rejects(resumed.markRead(p,{id:r.id,eventRevision:r.eventRevision}),/changed/);
+ await resumed.markRead(p,{id:fresh.id,eventRevision:fresh.eventRevision});assert.equal((await resumed.list(p)).runs[0].notificationReady,true);assert.equal((await resumed.list(p)).runs[0].unread,false);
+});
+test('inbox pages retain all owned runs without disclosing snapshots',async t=>{
+ const f=await fixture(t),p=principal('owner'),o=await f.owner.read();
+ for(let i=0;i<205;i++)o.value.runs.push({id:String(i),ownerPrincipal:i===0 ? 'other' : 'owner',definitionId:f.d.id,title:'Private',actualAgentId:'cruz',state:'admitting',instructions:'secret',createdAt:i});
+ await f.owner.write(o);const first=await f.owner.list(p),second=await f.owner.list(p,{offset:first.nextOffset}),third=await f.owner.list(p,{offset:second.nextOffset});
+ assert.deepEqual([first.runs.length,second.runs.length,third.runs.length],[100,100,4]);assert.equal(third.nextOffset,null);
+ assert.equal(new Set([...first.runs,...second.runs,...third.runs].map(r=>r.id)).size,204);assert.equal(first.runs[0].instructions,undefined);
+});

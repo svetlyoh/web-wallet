@@ -6,7 +6,7 @@ import { useApplication } from "../lib/reactive/context.ts";
 export function QuietDeskBackToChat() {
   const context = useApplication();
   return <nav class="lazykins-back-bar" aria-label="Return to chat">
-    <a class="btn lazykins-back-to-chat" href={pathForRoute("chat", context.basePath)}
+    <a class="btn lazykins-back-to-chat" aria-label="Back to chat" title="Back to chat" href={pathForRoute("chat", context.basePath)}
       onClick={event => handleNavigationClick(event, () => context.navigate("chat"))}>
       <Icon name="arrowLeft" /><span>{new Text("Back to chat")}</span>
     </a>

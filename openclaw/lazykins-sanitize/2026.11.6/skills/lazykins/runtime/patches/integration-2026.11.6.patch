@@ -127,7 +127,7 @@ index ca041699..c7fa41bb 100644
            {
 +            "shell--lazykins-installed": view().quietDesk || view().commandDesk,
 +            "shell--command-deck": view().commandDesk,
-+            "shell--command-queue-open": view().commandDesk && commandQueueOpen() !== false,
++            "shell--command-queue-open": (view().commandDesk || view().quietDesk) && (commandQueueOpen() ?? view().commandDesk),
 +            "shell--quiet-desk": view().quietDesk,
 +            "shell--quiet-desk-default": view().quietDesk && view().uiSettings.theme === "claw",
              "shell--navigation-rail": view().railAvailable,
@@ -145,7 +145,7 @@ index ca041699..c7fa41bb 100644
                  />
                </Show>
              )}
-+            prop:appearanceAction={() => <><Show when={view().commandDesk}><CommandDeckHeader sessionKey={(props.host.shellRevision(), props.host.activeSessionKey)} queueOpen={commandQueueOpen()} onQueueOpenChange={setCommandQueueOpen} /></Show><DeskModeSwitch mode={view().deskMode} onChange={changeDeskMode} /></>}
++            prop:appearanceAction={() => <><Show when={view().commandDesk || view().quietDesk}><CommandDeckHeader focused={view().quietDesk} sessionKey={(props.host.shellRevision(), props.host.activeSessionKey)} queueOpen={commandQueueOpen() ?? (view().quietDesk ? false : undefined)} onQueueOpenChange={setCommandQueueOpen} /></Show><DeskModeSwitch mode={view().deskMode} onChange={changeDeskMode} /></>}
              prop:onOpenPalette={props.host.openPalette}
              prop:onToggleDrawer={props.host.toggleNavigationSurface}
            />
@@ -154,7 +154,7 @@ index ca041699..c7fa41bb 100644
              <LazySettingsSidebar host={props.host} sidebarProps={view().settingsSidebarProps} />
            </Show>
 +          <Show when={view().commandDesk && !view().settingsTakeover}><CommandDeckSurface onGuardChange={setCommandChatBlocked} sessionKey={(props.host.shellRevision(),props.host.activeSessionKey)} /></Show>
-+          <Show when={view().quietDesk && view().activeRoute === "sessions"}><QuietDeskBackToChat /></Show>
++          {/* The header owns the persistent Back to chat action. */}
 +          <Show when={view().activeRoute === "appearance"}>
 +            <DeskAppearance mode={view().deskMode} error={deskError()} onChange={changeDeskMode} />
 +          </Show>
@@ -176,7 +176,7 @@ index ca041699..c7fa41bb 100644
              />
            </ShellLayoutProvider>
          </main>
-+        <Show when={view().commandDesk && !view().settingsTakeover}><CommandDeckQueue sessionKey={(props.host.shellRevision(), props.host.activeSessionKey)} open={commandQueueOpen()} onOpenChange={setCommandQueueOpen} /></Show>
++        <Show when={(view().commandDesk || view().quietDesk) && !view().settingsTakeover}><CommandDeckQueue mode={view().deskMode} sessionKey={(props.host.shellRevision(), props.host.activeSessionKey)} open={commandQueueOpen() ?? (view().quietDesk ? false : undefined)} onOpenChange={setCommandQueueOpen} /></Show>
          <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">
            {connectionAnnouncement()}
          </span>

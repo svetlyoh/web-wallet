@@ -6,6 +6,8 @@ import sys
 import zipfile
 
 BASE = Path(__file__).resolve().parent
+if (BASE / "skills/lazykins/runtime/ui/command-quick-tasks.tsx").exists():
+    raise RuntimeError("Quick Tasks R8 requires a fresh production UI build and build-transfer.py. Use the historical R7.3 source tag for an installer-only hotfix; do not combine the old UI with this installer.")
 source, output = map(Path, sys.argv[1:3])
 if hashlib.sha256(source.read_bytes()).hexdigest() != "a5e9227181a8d655fa33bb81fdebff9cf50e1379e254fbe6521229d286b19dbb":
     raise RuntimeError("Expected immutable, published R7.1 base ZIP")

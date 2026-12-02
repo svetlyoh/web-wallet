@@ -280,6 +280,7 @@ def main():
     parser.add_argument("--state-dir", required=True)
     parser.add_argument("--config-path")
     parser.add_argument("--openclaw", default="openclaw")
+    parser.add_argument("--quick-tasks", action="store_true", help="Offer separate native Quick Tasks backend capability review after core setup")
     args = parser.parse_args()
     try:
         if sys.version_info < (3, 11) or sys.platform != "linux" or os.geteuid() == 0:
@@ -287,6 +288,19 @@ def main():
         if not sys.stdin.isatty() or not re.fullmatch(r"[A-Za-z0-9_-]+", args.profile):
             raise ctl.ControlError("Use an interactive terminal and a valid explicit profile. There is no blanket --yes approval.")
         setup(ctl.OpenClaw(args.state_dir, args.profile, args.openclaw, args.config_path))
+        if args.quick_tasks:
+            cli = ctl.OpenClaw(args.state_dir, args.profile, args.openclaw, args.config_path)
+            backend = BASE / "skills/lazykins/runtime/command-backend"
+            print("Optional Quick Tasks backend: private saved task instructions/history, native isolated crew jobs, in-app results, schema v2 migration. Telegram execution is unavailable on this build. Native plugin capabilities require your separate review.")
+            try:
+                print(cli.run(["plugins", "validate", "--root", str(backend), "--json"]).stdout)
+                if approve("INSTALL QUICK TASKS BACKEND"):
+                    cli.run(["plugins", "install", str(backend), "--force", "--accept-capabilities"])
+                    print(cli.run(["plugins", "inspect", "lazykins-command-desk", "--runtime", "--json"]).stdout)
+                else:
+                    print("Quick Tasks backend not installed. Core UI/crew setup is complete.")
+            except RuntimeError as error:
+                print("Core setup is complete. Quick Tasks install is unconfirmed: " + str(error) + ". Inspect native plugin status before any retry; no automatic retry was made.")
         return 0
     except (RuntimeError, OSError, ValueError, EOFError, KeyboardInterrupt) as error:
         print("Setup stopped: " + (str(error) or "cancelled") + ". Keep the private receipts. Existing agents are never deleted automatically; inspect before retrying.", file=sys.stderr)

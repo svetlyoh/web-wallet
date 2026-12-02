@@ -75,7 +75,7 @@ export class QueueOwner {
       return { schemaVersion: 1, revision: snapshot.revision, tasks: snapshot.tasks.map(publicTask), capabilities: { ...CAPABILITIES, schedulerEnabled: this.schedulerEnabled } };
     });
   }
-  prepare(params, uuid) {
+  prepare(params, uuid, quickTask) {
     const now = this.clock();
     const sessionKey = text(params.sessionKey, "sessionKey", 512);
     if (!/^agent:[a-zA-Z0-9_-]+:.+/u.test(sessionKey)) throw new Error("Select a canonical agent session before creating queued work.");
@@ -86,19 +86,20 @@ export class QueueOwner {
     return { id: uuid(), title: text(params.title, "title", 120), sessionKey, message: text(params.message, "message", 32000),
       priority: priority(params.priority ?? 2), idempotencyKey: text(params.idempotencyKey, "idempotencyKey", 128),
       sourceRunId: params.sourceRunId == null ? null : text(params.sourceRunId, "sourceRunId", 256),
-      scheduleAtMs, timezone, createdAtMs: now, updatedAtMs: now, status: scheduleAtMs === null ? "queued" : "scheduled", version: 1 };
+      scheduleAtMs, timezone, createdAtMs: now, updatedAtMs: now, status: scheduleAtMs === null ? "queued" : "scheduled", version: 1, ...(quickTask ? {quickTask} : {}) };
   }
-  create(params, uuid) {
+  create(params, uuid, quickTask) {
     return this.serial(() => this.change((snapshot) => {
       const existing = snapshot.tasks.find((task) => task.idempotencyKey === params.idempotencyKey);
       if (existing) {
+        if (JSON.stringify(existing.quickTask ?? null)!==JSON.stringify(quickTask ?? null)) throw new Error('Request key belongs to a different task owner.');
         const retry = {...params, sourceRunId:params.sourceRunId ?? null, title:text(params.title,"title",120), message:text(params.message,"message",32000), priority:priority(params.priority ?? 2),scheduleAtMs:params.scheduleAtMs ?? null,timezone:params.timezone ?? "America/Los_Angeles"};
         for (const key of ["sessionKey", "message", "title", "priority", "scheduleAtMs", "timezone", "sourceRunId"]) {
           if (existing[key] !== retry[key]) throw new Error("Idempotency key belongs to different work. Refresh; use a new key for a new task.");
         }
         return { unchanged: true, task: existing };
       }
-      const prepared = this.prepare(params, uuid);
+      const prepared = this.prepare(params, uuid, quickTask);
       if (snapshot.tasks.length >= MAX_TASKS) throw new Error("Command Desk retained queue is full. Export/archive completed work with an administrator before adding jobs.");
       snapshot.tasks.push(prepared);
       return prepared;
@@ -140,6 +141,10 @@ export class QueueOwner {
         if (task.status !== "completed") task.error = "Native execution did not confirm success. Inspect the source conversation before retrying.";
       } else return;
       if (event.runId != null) task.runId = text(event.runId,"runId",256);
+      if (task.quickTask) {
+        if (typeof event.summary === 'string') task.result = event.summary.slice(0,32000);
+        if (typeof event.sessionKey === 'string' && event.sessionKey.startsWith(`agent:${task.quickTask.actualAgentId}:`)) task.executionSessionKey=event.sessionKey;
+      }
       touch(task, this.clock());
       await this.write(observation, snapshot);
     });
@@ -183,6 +188,11 @@ export class QueueOwner {
         if (this.schedulerEnabled !== true || snapshot.tasks.some((task) => !TERMINAL.has(task.status) && task.dispatchStartedAtMs)) return;
         const task = selectNext(snapshot.tasks, this.clock());
         if (!task || !isCurrent()) return;
+        if (task.quickTask) {
+          try { await this.verifyQuickTask(task.quickTask); }
+          catch (error) { task.status='blocked'; task.error=String(error.message); touch(task,this.clock()); await this.write(observation,snapshot); return; }
+          if (!isCurrent()) return;
+        }
         task.dispatchStartedAtMs = this.clock();
         task.status = "queued";
         touch(task, this.clock());
@@ -192,7 +202,7 @@ export class QueueOwner {
         // Retain the native job after completion so restart can reconcile acknowledgement gaps.
         const result = await cron.add({ declarationKey: FAMILY + task.id, name: task.title, description: "LazyKins Command Desk-owned queue job",
           enabled: true, deleteAfterRun: false, schedule: { kind: "at", at: new Date(this.clock() + 1000).toISOString() },
-          sessionTarget: `session:${task.sessionKey}`, wakeMode: "now", payload: { kind: "agentTurn", message: task.message }, delivery: { mode: "none" } });
+          sessionTarget: task.quickTask ? 'isolated' : `session:${task.sessionKey}`, ...(task.quickTask ? {agentId:task.quickTask.actualAgentId,failureAlert:false} : {}), wakeMode: "now", payload: { kind: "agentTurn", message: task.message }, delivery: { mode: "none" } });
         const job = result?.job ?? result;
         if (!job?.id) throw new Error("Native scheduler returned no job identity; reconcile before retrying.");
         ({ observation, snapshot } = await this.read());

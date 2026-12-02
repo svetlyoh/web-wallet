@@ -23,6 +23,8 @@ const id = "lazykins-command-desk";
 const config = { agents: { defaults: { workspace }, entries: { main: { workspace } } },
   plugins: { allow: [id], load: { paths: [backend] }, entries: { [id]: { enabled: true,
     config: { voiceAgents: ["legacy-fixture"], profile: "previous-profile", skillRoot: "/deprecated-fixture" } } } } };
+await fs.cp(path.join(backend,"../crew/sources/jace-template/workspace"),path.join(isolated,"jace"),{recursive:true});
+(config.agents.entries as any).jace={workspace:path.join(isolated,"jace")};
 await fs.writeFile(configPath, JSON.stringify(config));
 const savedEnv = { ...process.env };
 Object.assign(process.env, { OPENCLAW_STATE_DIR: initialState, OPENCLAW_CONFIG_PATH: configPath,
@@ -57,7 +59,7 @@ try {
     try {
       const record = registry.plugins.find((entry: any) => entry.id === id);
       assert.equal(record?.status, "loaded", JSON.stringify(registry.diagnostics));
-      const methods = registry.gatewayMethodDescriptors.filter((entry: any) => entry.owner?.pluginId === id);
+      const methods = registry.gatewayMethodDescriptors.filter((entry: any) => entry.owner?.pluginId === id && entry.name.startsWith("commanddesk.tasks."));
       assert.equal(methods.length, 5);
       assert(methods.every((entry: any) => entry.scope === "operator.admin"));
       assert.deepEqual(methods.map((entry: any) => entry.name).sort(), ["cancel", "create", "list", "priority", "retry"].map((name) => `commanddesk.tasks.${name}`));
@@ -74,14 +76,18 @@ try {
         runIsolatedAgentJob: async ({ job, onExecutionStarted }: any) => {
           executions++;
           const runId = `synthetic-run-${executions}`;
-          const sessionKey = job.sessionTarget.slice(8);
+          const sessionKey = job.sessionTarget === "isolated" ? `agent:${job.agentId}:cron:${job.id}` : job.sessionTarget.slice(8);
           onExecutionStarted?.({ runId, sessionKey });
           return { status: "ok", completionStatus: "succeeded", summary: "Synthetic local execution", runId, sessionKey };
         },
-        onEvent: (event: any) => { hookTail = hookTail.then(() => hookRunner.runCronChanged(event, {})); },
+        onEvent: (event: any) => { console.log(JSON.stringify({nativeEvent:event})); hookTail = hookTail.then(() => hookRunner.runCronChanged(event, {})); },
       };
+      // Named session work uses the native session-event runner, isolated work the detached runner.
+      (dependencies as any).runSessionEvent=dependencies.runIsolatedAgentJob;
       native = new CronService(dependencies);
       const broadcasts: any[] = [];
+      let quickDispatched: (()=>void)|undefined;
+      const quickDispatch=new Promise<void>(resolve=>{quickDispatched=resolve;});
       let accepted: (() => void) | undefined;
       const acceptedPromise = new Promise<void>((resolve) => { accepted = resolve; });
       services = await startPluginServices({ registry, config, scheduler, workspaceDir: workspace,
@@ -98,6 +104,7 @@ try {
         broadcastPluginEvent: (event: string, payload: any, scope: string) => {
           broadcasts.push({ event, payload, scope });
           if (payload.revision >= 3) accepted?.();
+          void native.list({includeDisabled:true}).then((jobs:any[])=>{if(jobs.some(j=>j.name==='Native Quick Task'))quickDispatched?.();}).catch(()=>{});
         } });
       const rpc = async (name: string, params: any = {}) => {
         let reply: any[] | undefined;
@@ -139,6 +146,24 @@ try {
       assert.equal((await rpc("list")).tasks.find((task: any) => task.id === queued.id).status, "completed");
       observations.push("A real native Cron run invokes only the injected synthetic agent runner; actual cron_changed hook routing records success once and refuses a late conflicting terminal event.");
 
+      const quickRpc=async(method:string,params:any)=>{
+        let reply:any;
+        await registry.gatewayHandlers[`commanddesk.${method}`]({params,context:{},client:{authenticatedUserProfile:{profileId:'native-owner'},connect:{scopes:['operator.admin']}},respond:(...args:any[])=>{reply=args;}});
+        assert.equal(reply?.[0],true,JSON.stringify(reply?.[2]));return reply[1];
+      };
+      const recipe=await quickRpc('recipes.save',{title:'Native Quick Task',instructions:'Synthetic local draft only.',defaultAgentId:'jace',notificationPolicy:'off',resultFormat:'brief'});
+      const quickRun=await quickRpc('recipes.run',{id:recipe.id,expectedRevision:recipe.revision,idempotencyKey:'native-quick-click'});
+      let quickTimer:ReturnType<typeof setTimeout>|undefined;
+      try { await Promise.race([quickDispatch,new Promise((_,reject)=>{quickTimer=setTimeout(()=>reject(new Error('Quick dispatch timeout')),45000);})]); } finally {clearTimeout(quickTimer);}
+      const quickJobs=await native.list({includeDisabled:true});
+      const quickJob=quickJobs.find((j:any)=>j.name==='Native Quick Task');
+      assert(quickJob);assert.equal(quickJob.agentId,'jace');assert.equal(quickJob.sessionTarget,'isolated');
+      assert.equal(quickJob.failureAlert,false);assert.equal(quickJob.delivery.mode,'none');
+      await native.run(quickJob.id,'force');await hookTail;
+      const quickHistory=await quickRpc('runs.get',{id:quickRun.id});
+      assert.equal(quickHistory.state,'completed');assert.equal(quickHistory.notificationReady,false);
+      assert.equal(quickHistory.result,'Synthetic local execution');
+      observations.push('Native Quick Tasks handler journals a private definition/run, verifies actual Jace files, dispatches native isolated Cron with explicit agent and failureAlert:false, and records the actual synthetic completion without notification.');
       await services.stop();
       services = undefined;
       const retainedStore = new QueueStore(initialState);
