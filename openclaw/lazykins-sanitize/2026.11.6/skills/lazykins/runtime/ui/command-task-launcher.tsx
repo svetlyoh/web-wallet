@@ -1,4 +1,5 @@
-import { createSignal, onSettled } from 'solid-js';
+import { projectOwner } from '../lib/reactive/projection.ts';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { ModalDialog } from '../components/modal-dialog.tsx';
 import { CommandQuickTasks } from './command-quick-tasks.tsx';
 import { useApplication } from '../lib/reactive/context.ts';
@@ -6,12 +7,17 @@ import { quietDeskStorageKey } from './quiet-desk-preference.ts';
 import { getSafeLocalStorage } from '../local-storage.ts';
 
 export function CommandTaskLauncher(){
+  const context=useApplication(),gateway=projectOwner(context.gateway,o=>o.snapshot);
+  const scope=()=>{gateway.revision();return quietDeskStorageKey(context);};
+  return <Show when={scope()} keyed>{()=> <LauncherBody/>}</Show>;
+}
+function LauncherBody(){
   const context=useApplication(),key=quietDeskStorageKey(context)+':task-shortcut';
   const [open,setOpen]=createSignal(false),[enabled,setEnabled]=createSignal(getSafeLocalStorage()?.getItem(key)!=='off');
   onSettled(()=>{
     const handler=(e:KeyboardEvent)=>{
       const path=e.composedPath();
-      if(!enabled() || e.isComposing || e.repeat || e.altKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase()!=='k' || path.some(n=>n instanceof HTMLElement && (n.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(n.tagName))) || document.querySelector('dialog[open]'))return;
+      if(!enabled() || e.isComposing || e.repeat || e.altKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase()!=='k' || path.some(n=>n instanceof HTMLElement && (n.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(n.tagName))) || document.openClawModalLayers?.size)return;
       e.preventDefault();e.stopPropagation();setOpen(true);
     };
     window.addEventListener('keydown',handler,true);return ()=>window.removeEventListener('keydown',handler,true);

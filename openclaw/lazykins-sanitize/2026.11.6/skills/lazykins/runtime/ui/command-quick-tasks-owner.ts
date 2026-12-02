@@ -30,7 +30,7 @@ export class QuickTasksOwner {
     }catch(error){if(epoch===this.readEpoch && generation===this.generation){this.error=String(error);this.stale=true;}}
     this.changes.publish();
   }
-  async page(offset:number):Promise<void>{this.offset=offset;this.detail=null;await this.refresh();}
+  async page(offset:number):Promise<void>{this.offset=offset;this.detailEpoch++;this.detail=null;await this.refresh();}
   async inspect(id:string):Promise<void>{
     if(!this.live || !this.can('runs.get'))return;
     const generation=this.generation,client=this.context.gateway.snapshot.client!,epoch=++this.detailEpoch;
