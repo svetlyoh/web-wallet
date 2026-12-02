@@ -400,7 +400,7 @@ try {
   const childKey="agent:jace:subagent:crew-proof";
   let childRunning=true;
   const child=()=>({key:childKey,sessionId:"crew-proof-child",kind:"direct",label:"Inspect synthetic draft",spawnedBy:"agent:helm:main",updatedAt:Date.now(),status:childRunning ? "running" : "completed",hasActiveRun:childRunning,activeRunIds:childRunning ? ["crew-proof-run"] : []});
-  const quickMethods=["recipes.list","recipes.save","recipes.run"].map(name=>`commanddesk.${name}`);
+  const quickMethods=["recipes.list","recipes.save","recipes.run","runs.get","runs.read"].map(name=>`commanddesk.${name}`);
   const quickDefinition={id:"quick-stock",revision:1,title:"Check stock",instructions:"Check stock only.",defaultAgentId:"cruz",notificationPolicy:"summary",resultFormat:"brief",favorite:true,aliases:["stock"],updatedAt:Date.now()};
   const crewGateway=await installMockGateway(crewPage,{
     serverVersion:"2026.11.6",controlUiBuildSource:"configured",presenceUsers:[{self:true,id:"crew-profile",name:"Crew operator"}],
@@ -448,6 +448,30 @@ try {
   assert.equal((await crewGateway.getRequests('commanddesk.recipes.run')).length,1);
   assert.equal((await crewGateway.getRequests('commanddesk.recipes.save')).length,0);
   await crewPage.screenshot({path:path.join(proof,'command-deck-quick-tasks.png'),animations:'disabled'});
+  await crewPage.getByRole('dialog',{name:'Run task options',exact:true}).waitFor({state:'hidden'});
+  const inboxRun={id:'inbox-proof',definitionId:quickDefinition.id,title:'Check stock',actualAgentId:'jace',state:'completed',createdAt:Date.now(),result:'Synthetic stock result',notificationPolicy:'off',notificationReady:false,eventRevision:'proof-event',unread:true};
+  await crewGateway.setMethodResponse('commanddesk.recipes.list',{schemaVersion:1,revision:2,definitions:[quickDefinition],runs:[inboxRun],nextOffset:null});
+  await crewGateway.setMethodResponse('commanddesk.runs.get',inboxRun);
+  await quick.getByRole('button',{name:'Reconcile tasks',exact:true}).click();
+  await quick.getByRole('button',{name:'Results & Attention',exact:true}).click();
+  const inbox=quick.getByRole('region',{name:'Results and attention inbox',exact:true});
+  await inbox.getByRole('button',{name:'Read result',exact:true}).click();
+  await inbox.getByText('Synthetic stock result',{exact:true}).waitFor();
+  await quick.getByRole('button',{name:'Schedule',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Routine preview',exact:true}).waitFor();
+  assert(await crewPage.getByRole('button',{name:'Enable routine unavailable',exact:true}).isDisabled());
+  await crewPage.getByRole('button',{name:'Back to tasks',exact:true}).click();
+  await crewPage.getByRole('button',{name:'Search tasks',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor();
+  await crewPage.getByRole('button',{name:'Close search',exact:true}).click();
+  const separator=crewPage.getByRole('separator',{name:'Resize results panel',exact:true});
+  await separator.focus();await separator.press('ArrowLeft');assert.equal(await separator.getAttribute('aria-valuenow'),'27');
+  for(const width of [360,768,1366,1920]){
+    await crewPage.setViewportSize({width,height:900});
+    assert(await crewPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await crewPage.screenshot({path:path.join(proof,`desktop-r9-${width}.png`),animations:'disabled'});
+  }
+  await crewPage.setViewportSize({width:1440,height:900});
   observations.push('Quick Tasks production UI: saved title, per-run Jace/Off/Today only override, double-click admission once, no defaults write. Gateway is synthetic.');
   await crewPage.locator(".command-helm-delegation").waitFor();
   await crewPage.locator(".command-helm-delegation summary").click();
