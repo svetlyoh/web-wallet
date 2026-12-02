@@ -12,11 +12,11 @@ import { CommandQueueOwner } from "./command-queue-owner.ts";
 import { describeSchedule, resolveDeskSchedule } from "./command-deck-schedule.ts";
 import { CommandQuickTasks } from './command-quick-tasks.tsx';
 
-type Props = { sessionKey:string;open:boolean|undefined;onOpenChange(open:boolean):void };
+type Props = { mode?:string;sessionKey:string;open:boolean|undefined;onOpenChange(open:boolean):void };
 export function CommandDeckQueue(props:Props) {
   const context=useApplication();
   const gateway=projectOwner(context.gateway,owner=>owner.snapshot);
-  const scope=()=>{gateway.read();return quietDeskStorageKey(context);};
+  const scope=()=>{gateway.read();return quietDeskStorageKey(context)+":"+(props.mode || readQuietDeskMode(context));};
   // A changed authenticated profile retires its forms and pending read owner.
   return <Show when={scope()} keyed>{()=> <CommandQueuePanel sessionKey={props.sessionKey} open={props.open} onOpenChange={open=>{writeDesktopPreference(quietDeskStorageKey(context)+(readQuietDeskMode(context)==='quiet' ? ':quiet-inspector-open' : ':command-inspector-open'),open ? 'yes' : 'no');props.onOpenChange(open);}}/>}</Show>;
 }

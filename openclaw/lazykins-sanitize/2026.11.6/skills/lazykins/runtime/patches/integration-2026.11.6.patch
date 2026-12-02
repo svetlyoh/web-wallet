@@ -176,7 +176,7 @@ index ca041699..c7fa41bb 100644
              />
            </ShellLayoutProvider>
          </main>
-+        <Show when={(view().commandDesk || view().quietDesk) && !view().settingsTakeover}><CommandDeckQueue sessionKey={(props.host.shellRevision(), props.host.activeSessionKey)} open={commandQueueOpen() ?? (view().quietDesk ? false : undefined)} onOpenChange={setCommandQueueOpen} /></Show>
++        <Show when={(view().commandDesk || view().quietDesk) && !view().settingsTakeover}><CommandDeckQueue mode={view().deskMode} sessionKey={(props.host.shellRevision(), props.host.activeSessionKey)} open={commandQueueOpen() ?? (view().quietDesk ? false : undefined)} onOpenChange={setCommandQueueOpen} /></Show>
          <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">
            {connectionAnnouncement()}
          </span>

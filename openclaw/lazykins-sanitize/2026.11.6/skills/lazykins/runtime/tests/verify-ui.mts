@@ -465,8 +465,13 @@ try {
   await crewPage.getByRole('button',{name:'Search tasks',exact:true}).click();
   await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor();
   await crewPage.getByRole('button',{name:'Close search',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor({state:'hidden'});
+  await crewPage.getByRole('button',{name:'Search tasks',exact:true}).press('Control+k');
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor();
+  await crewPage.getByRole('button',{name:'Close search',exact:true}).click();
+  await crewPage.getByRole('dialog',{name:'Search tasks and navigate',exact:true}).waitFor({state:'hidden'});
   const separator=crewPage.getByRole('separator',{name:'Resize results panel',exact:true});
-  await separator.focus();await separator.press('ArrowLeft');assert.equal(await separator.getAttribute('aria-valuenow'),'27');
+  await separator.focus();await separator.press('ArrowLeft');await crewPage.waitForFunction(()=>document.querySelector('.command-inspector-resizer')?.getAttribute('aria-valuenow')==='27');
   for(const width of [360,768,1366,1920]){
     await crewPage.setViewportSize({width,height:900});
     assert(await crewPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
