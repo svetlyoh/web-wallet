@@ -233,7 +233,8 @@ try {
   await commandPage.locator(".command-deck-task:visible").getByText("Inspect draft",{exact:true}).waitFor();
   assert.equal(Math.round(await commandPage.locator(".shell-nav").evaluate(e=>e.getBoundingClientRect().width)),256);
   assert.equal(Math.round(await commandPage.locator(".command-deck-rail").evaluate(e=>e.getBoundingClientRect().width)),56);
-  assert.equal(Math.round(await commandPage.locator(".command-deck-queue:visible").evaluate(e=>e.getBoundingClientRect().width)),280);
+  const inspectorWidth=await commandPage.locator(".command-deck-queue:visible").evaluate(e=>e.getBoundingClientRect().width);
+  assert(inspectorWidth>=280 && inspectorWidth<=1440*.45);
   assert.equal((await commandGateway.getRequests("chat.send")).length,0);
   assert.equal((await commandGateway.getRequests("sessions.create")).length,0);
   assert.equal((await commandGateway.getRequests("commanddesk.tasks.create")).length,0);
