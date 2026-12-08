@@ -14,7 +14,7 @@ metadata:
 
 Gear Engine is installed as a native UI plugin named `openclaw-gear-engine`. This skill describes it; loading the skill alone does not mount the widget.
 
-The supported host is OpenClaw 2026.9.6. The widget appears in a reserved chat-header accessory row when Custom plugin UI is enabled. Use the same Gateway's HTTPS UI or localhost. Reload the browser after installation. Compact embedded panes may omit the host accessory slot.
+The supported host is OpenClaw 2026.11.6. The widget appears in a reserved chat-header accessory row when Custom plugin UI is enabled. Use the same Gateway's HTTPS UI or localhost. Reload the browser after installation. Compact embedded panes may omit the host accessory slot.
 
 Input is a brief recent user-message receipt. Processing shows authorized reported active sessions, excluding queued sessions and observed approval waits. Delivery is a brief browser UI-update receipt, not confirmation of external message delivery. Token rates are unavailable; displayed token totals are last-known session usage. The visible-session query is bounded to 200 rows and discloses truncation. Some provider waits are not exposed by this host API.
 
