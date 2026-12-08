@@ -2,7 +2,7 @@
 
 A native OpenClaw plugin with three SVG gears in a reserved, right-aligned chat-header row. The compiled widget ships here, so Linux users do not need to build OpenClaw, install Codex, or ask an agent to write code.
 
-Compatible host: **OpenClaw 2026.9.6** (source `eb377ac59e6c9fd6c7705028034812becf00271b`). Other versions stop before changes; this installer never upgrades OpenClaw. Native UI APIs are experimental, so additional versions need verification before being added.
+Compatible host: **OpenClaw 2026.11.6** (source `06afb10d3272cc9deaf38ca6a3b7b839d5935638`). Other versions stop before changes; this installer never upgrades OpenClaw. Native UI APIs are experimental, so additional versions need verification before being added.
 
 ## Install on Linux
 
@@ -26,7 +26,7 @@ openclaw config set gateway.controlUi.experimental.customPlugins true --strict-j
 openclaw plugins reload openclaw-gear-engine --json
 ```
 
-This is the standard ClawHub package route. Reload the Control UI after the commands finish. Future catalog updates use `openclaw plugins update --all`.
+This is the standard ClawHub package route. Reload the Control UI after the commands finish. Future catalog updates use `openclaw plugins update openclaw-gear-engine`.
 
 ### Direct from GitHub
 
@@ -77,4 +77,8 @@ The source is TypeScript + Lit + SVG. The self-contained browser bundle is check
 
 The bundled skill provides usage and troubleshooting instructions only. Installing the plugin performs the actual integration.
 
-Host references: [Native feature plugins](https://docs.openclaw.ai/plugins/feature-plugins), [plugin installation](https://docs.openclaw.ai/cli/plugins/install), [versioned UI contract](https://github.com/openclaw/openclaw/blob/v2026.9.6/src/plugin-sdk/control-ui.ts).
+Host references: [Native feature plugins](https://docs.openclaw.ai/plugins/feature-plugins), [plugin installation](https://docs.openclaw.ai/cli/plugins/install), [versioned UI contract](https://github.com/openclaw/openclaw/blob/v2026.11.6/src/plugin-sdk/control-ui.ts).
+
+## Version 1.1.0
+
+Targets OpenClaw 2026.11.6. Version 1.0.0 remains the release for OpenClaw 2026.9.6. The public Control UI API remains v1; the plugin package compatibility pin and direct installer now match the new host. No provider, account or channel settings are changed.

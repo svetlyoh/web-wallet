@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export const ID = 'openclaw-gear-engine';
-export const HOST = '2026.9.6';
+export const HOST = '2026.11.6';
 export const FLAG = 'gateway.controlUi.experimental.customPlugins';
 const here = dirname(fileURLToPath(import.meta.url));
 

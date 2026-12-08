@@ -22,7 +22,7 @@ function fixture(t, options = {}) {
   const run = (args) => {
     calls.push(args);
     if (options.fail?.(args)) return { status: 1, stdout: '', stderr: 'fixture failure' };
-    if (args[0] === '--version') return result(`OpenClaw ${options.version ?? '2026.9.6'}`);
+    if (args[0] === '--version') return result(`OpenClaw ${options.version ?? '2026.11.6'}`);
     if (args[0] === 'config') {
       assert.equal(args[2], FLAG);
       if (args[1] === 'get') return present ? result(flag) : { status: 1, stdout: JSON.stringify({ error: { message: `Config path is valid but unset: ${FLAG}. The runtime default applies.` } }), stderr: '' };
@@ -62,7 +62,7 @@ test('rollback remains available after the host is upgraded', (t) => {
   const options = {};
   const f = fixture(t, options);
   f.invoke();
-  options.version = '2026.10.1';
+  options.version = '2026.12.1';
   f.invoke('rollback');
   assert.equal(f.enabled, false);
   assert.deepEqual(f.flag, {present:false,value:undefined});
