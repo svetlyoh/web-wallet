@@ -170,37 +170,6 @@
 				max-width: 310px;
 				margin-bottom: 8px;
 			}
-			.lingry-login-motto {
-				position: relative;
-				z-index: 1;
-				min-height: 92px;
-				max-width: 315px;
-			}
-			.lingry-login-motto-kicker {
-				display: inline-flex;
-				align-items: center;
-				min-height: 28px;
-				padding: 5px 11px;
-				border-radius: 999px;
-				background: rgba(246, 255, 237, 0.2);
-				color: rgba(255, 255, 255, 0.9);
-				font-size: 12px;
-				font-weight: 800;
-				letter-spacing: 0.08em;
-				text-transform: uppercase;
-				margin-bottom: 10px;
-			}
-			.lingry-login-motto-text {
-				font-size: 30px;
-				line-height: 1.05;
-				font-weight: 850;
-				color: #fffdf4;
-				transition: opacity 220ms ease, transform 220ms ease;
-			}
-			.lingry-login-motto-text.is-changing {
-				opacity: 0;
-				transform: translateY(8px);
-			}
 			.lingry-login-subtitle {
 				color: rgba(255, 253, 244, 0.82);
 				font-size: 15px;
@@ -441,13 +410,6 @@
 				font-size: 15px;
 				line-height: 1.35;
 				margin-bottom: 14px;
-			}
-			.lingry-stream-actions {
-				position: relative;
-				z-index: 2;
-				display: flex;
-				flex-wrap: wrap;
-				gap: 8px;
 			}
 			.lingry-session-key-card {
 				position: relative;
@@ -1038,13 +1000,6 @@
 				font-size: 10px;
 				font-weight: 900;
 				text-transform: lowercase;
-			}
-			.sugarwords-inline-hint {
-				color: #c26b00;
-				font-size: 11px;
-				font-weight: 850;
-				line-height: 1.3;
-				margin: 8px 0 7px;
 			}
 			.sugarwords-prompt-entry {
 				margin: 12px 14px 8px;
@@ -1824,8 +1779,7 @@
 				}
 			}
 		</style>
-		<title>Lingry</title>
-		<meta name="description" content="Lingry word stream on Sugarchain">
+		<link rel="stylesheet" href="word-studio.css?v=1">
 	</head>
 	<body>
 		<!-- Error message and search -->
@@ -1837,6 +1791,30 @@
 		<!-- Home page -->
 		<div id="homepage" class="router-page">
 			<div class="container">
+				<template id="word-studio-template">
+					<div class="word-studio">
+						<label>What needs a word?</label>
+						<textarea maxlength="500" rows="2" placeholder="The relief of getting home just before it rains"></textarea>
+						<div class="word-examples" aria-label="Prompt ideas">
+							<button type="button" data-idea="The relief of getting home just before it rains">Just in time</button>
+							<button type="button" data-idea="The sudden burst of ideas when you should be asleep">Midnight ideas</button>
+							<button type="button" data-idea="Missing a place you have never visited">Faraway pull</button>
+						</div>
+						<div class="word-actions">
+							<button type="button" data-invent="prompt" title="Prompt for New Word">
+								<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m10 3 2.5 7L20 13l-7.5 2.5L10 23l-2.5-7.5L1 13l6.5-3zM19 1v7M15.5 4.5h7"/></svg>
+								Create word
+							</button>
+							<button type="button" data-invent="random" title="AI Generate">
+								<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>
+								Surprise me
+							</button>
+						</div>
+						<div role="status" class="word-error"></div>
+					<p>Try it without an account. Sign in to coin your word.</p>
+					<button type="button" class="word-drafts-link" hidden>My drafts</button>
+					</div>
+				</template>
 				<div id="open-block">
 					<div class="lingry-stream-shell lingry-public-stream">
 						<div class="lingry-stream-hero">
@@ -1845,16 +1823,13 @@
 									<img class="lingry-stream-logo" src="images/ChatGPT Image Jun 22, 2026, 10_07_56 PM (1).png" alt="Lingry">
 									<div class="lingry-stream-brand-text">Lingry</div>
 								</div>
-							</div>
-							<div class="lingry-login-motto" aria-live="polite">
-								<div class="lingry-login-motto-kicker">Word stream</div>
-								<div class="lingry-login-motto-text" id="lingry-login-motto-text">Learn a new word. Coin a new thought.</div>
-							</div>
-							<div class="lingry-stream-subtitle">Explore emerging words, get versed with words, read new meanings, and watch language grow in real time.</div>
-							<div class="lingry-stream-actions">
-								<button type="button" class="lingry-menu-toggle" data-lingry-public-tab="wallet-sugarwords">AI Generate</button>
-								<button type="button" class="lingry-menu-toggle" data-lingry-public-tab="wallet-sugarwords-prompt">Prompt for New Word</button>
-							</div>
+								<label class="lingry-language-chip" title="Language for new words">
+									<img data-lingry-language-flag="true" src="images/flags/us.svg" alt="Language">
+									<select class="lingry-language-picker" aria-label="Language for new words"></select>
+								</label>
+								<button type="button" class="word-account" aria-expanded="false" aria-controls="lingry-auth-panel">Sign in</button>
+								</div>
+								<div class="word-studio-slot"></div>
 							<div id="lingry-auth-panel" class="lingry-auth-panel">
 								<div id="lingry-auth-card" class="lingry-auth-card" aria-live="polite">
 									<div class="lingry-auth-progress" role="status">Opening secure device storage&hellip;</div>
@@ -1922,12 +1897,7 @@
 											</label>
 											<button type="button" id="lingry-menu-toggle" class="lingry-menu-toggle lingry-stream-menu-icon" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="lingry-stream-menu">&#9776;</button>
 											<button type="button" id="lingry-logout" class="lingry-logout-button" data-lingry-logout="true" aria-label="Lock Lingry" title="Lock Lingry"><span aria-hidden="true">&#8618;</span></button>
-											<div class="lingry-stream-title">New words in the stream</div>
-											<div class="lingry-stream-subtitle">Read coined words, meanings, and recent word activity.</div>
-											<div class="lingry-stream-actions">
-												<button type="button" class="lingry-menu-toggle" data-lingry-tab="wallet-sugarwords">AI Generate</button>
-												<button type="button" class="lingry-menu-toggle" data-lingry-tab="wallet-sugarwords-prompt">Prompt for New Word</button>
-											</div>
+											<div class="word-studio-slot"></div>
 											<div id="lingry-session-key-card" class="lingry-session-key-card d-none">
 												<div class="lingry-session-key-title">Save your Lingry Private Key</div>
 												<div class="lingry-session-key-copy">Keep this key private. It restores this wallet on another device.</div>
@@ -2106,7 +2076,7 @@
 							</div>
 
 							<div class="tab-item d-none" data-tab="wallet-sugarwords">
-								<div id="sugarwords" class="ai-ledger">
+								<div id="sugarwords" class="ai-ledger word-creator">
 									<div class="ai-ledger-header">
 										<div class="lingry-tool-nav">
 											<div class="lingry-tool-topline">
@@ -2132,17 +2102,16 @@
 									<div id="sugarwords-status" class="alert alert-secondary ai-ledger-status d-none" role="alert">Tap Invent New Word to begin.</div>
 
 									<div class="ai-ledger-actions">
-										<button id="sugarwords-generate" type="button" class="btn btn-outline-dark">Invent New Word</button>
-										<button id="sugarwords-write" type="button" class="btn btn-success">Coin It</button>
+										<button id="sugarwords-generate" type="button" class="btn btn-success">Surprise me</button>
 									</div>
 
 									<div class="ai-ledger-layout">
 										<div class="ai-ledger-section sugarwords-editor-card">
-											<h3>Generated Word</h3>
+											<h3><label for="sugarwords-word">Your word</label></h3>
 											<input id="sugarwords-word" class="form-control sugarwords-word" maxlength="32" placeholder="generated-word">
-											<div class="sugarwords-editable-label">Meaning</div>
+											<label for="sugarwords-meaning" class="sugarwords-editable-label">Meaning</label>
 											<textarea id="sugarwords-meaning" class="form-control sugarwords-editor-text mb-2" rows="2" maxlength="65" placeholder="Generated meaning"></textarea>
-											<div class="sugarwords-editable-label">Part of Speech</div>
+											<label for="sugarwords-pos" class="sugarwords-editable-label">Part of speech</label>
 											<select id="sugarwords-pos" class="custom-select ai-ledger-code mb-2">
 												<option value="n">Noun</option>
 												<option value="v">Verb</option>
@@ -2153,15 +2122,15 @@
 												<option value="conj">Conjunction</option>
 												<option value="interj">Interjection</option>
 											</select>
-											<div class="sugarwords-editable-label">Etymology meaning</div>
+											<label for="sugarwords-etymology" class="sugarwords-editable-label">Word origin</label>
 											<textarea id="sugarwords-etymology" class="form-control sugarwords-editor-text" rows="3" maxlength="40"></textarea>
-											<div class="sugarwords-inline-hint">Tap Invent New Word to begin.</div>
 											<div class="ai-ledger-kv sugarwords-status-strip">
 												<div class="label">confidence</div>
 												<div id="sugarwords-confidence" class="value">-</div>
 												<div class="label">status</div>
 												<div id="sugarwords-record-status" class="value">-</div>
 											</div>
+											<button id="sugarwords-write" type="button" class="btn btn-success word-publish">Coin It</button>
 										</div>
 
 										<div class="ai-ledger-section d-none">
@@ -2186,9 +2155,10 @@
 									</div>
 
 									<div class="ai-ledger-section">
-										<button id="sugarwords-download" type="button" class="btn btn-outline-secondary btn-block mb-2">Download My Words</button>
-										<h3>Ready to Coin</h3>
-										<p class="lingry-draft-empty mb-2">Generated words you have not coined yet. Tap one to edit it.</p>
+										<div class="word-draft-heading">
+											<h3>My drafts</h3>
+											<button id="sugarwords-download" type="button" class="btn btn-link">Download my words</button>
+										</div>
 										<div id="sugarwords-drafts" class="lingry-drafts-list"></div>
 									</div>
 
@@ -2218,7 +2188,7 @@
 								</div>
 							</div>
 							<div class="tab-item d-none" data-tab="wallet-sugarwords-prompt">
-								<div id="sugarwords-prompt" class="ai-ledger">
+								<div id="sugarwords-prompt" class="ai-ledger word-creator">
 									<div class="ai-ledger-header">
 										<div class="lingry-tool-nav">
 											<div class="lingry-tool-topline">
@@ -2244,22 +2214,21 @@
 									<div id="sugarwords-prompt-status" class="alert alert-secondary ai-ledger-status d-none" role="alert">Type a concept and invent a new word from your prompt.</div>
 
 									<div class="sugarwords-prompt-entry">
-										<div class="sugarwords-editable-label">Prompt for New Word</div>
-										<textarea id="sugarwords-prompt-concept-prompt" class="form-control sugarwords-editor-text mb-2" rows="3" maxlength="500" placeholder="Type a concept and invent a new word from your prompt." onkeydown="event.stopPropagation()" onkeypress="event.stopPropagation()" onkeyup="event.stopPropagation()"></textarea>
+										<label for="sugarwords-prompt-concept-prompt" class="sugarwords-editable-label">What needs a word?</label>
+										<textarea id="sugarwords-prompt-concept-prompt" class="form-control sugarwords-editor-text" rows="2" maxlength="500" placeholder="Describe a feeling, moment or idea"></textarea>
 									</div>
 
 									<div class="ai-ledger-actions">
-										<button id="sugarwords-prompt-generate" type="button" class="btn btn-outline-dark">Invent From Prompt</button>
-										<button id="sugarwords-prompt-write" type="button" class="btn btn-success">Coin It</button>
+										<button id="sugarwords-prompt-generate" type="button" class="btn btn-success">Create word</button>
 									</div>
 
 									<div class="ai-ledger-layout">
 										<div class="ai-ledger-section sugarwords-editor-card">
-											<h3>Generated Word</h3>
+											<h3><label for="sugarwords-prompt-word">Your word</label></h3>
 											<input id="sugarwords-prompt-word" class="form-control sugarwords-word" maxlength="32" placeholder="generated-word">
-											<div class="sugarwords-editable-label">Meaning</div>
+											<label for="sugarwords-prompt-meaning" class="sugarwords-editable-label">Meaning</label>
 											<textarea id="sugarwords-prompt-meaning" class="form-control sugarwords-editor-text mb-2" rows="2" maxlength="65" placeholder="Generated meaning"></textarea>
-											<div class="sugarwords-editable-label">Part of Speech</div>
+											<label for="sugarwords-prompt-pos" class="sugarwords-editable-label">Part of speech</label>
 											<select id="sugarwords-prompt-pos" class="custom-select ai-ledger-code mb-2">
 												<option value="n">Noun</option>
 												<option value="v">Verb</option>
@@ -2270,15 +2239,15 @@
 												<option value="conj">Conjunction</option>
 												<option value="interj">Interjection</option>
 											</select>
-											<div class="sugarwords-editable-label">Etymology meaning</div>
+											<label for="sugarwords-prompt-etymology" class="sugarwords-editable-label">Word origin</label>
 											<textarea id="sugarwords-prompt-etymology" class="form-control sugarwords-editor-text" rows="3" maxlength="40"></textarea>
-											<div class="sugarwords-inline-hint">Type a concept and invent a new word from your prompt.</div>
 											<div class="ai-ledger-kv sugarwords-status-strip">
 												<div class="label">confidence</div>
 												<div id="sugarwords-prompt-confidence" class="value">-</div>
 												<div class="label">status</div>
 												<div id="sugarwords-prompt-record-status" class="value">-</div>
 											</div>
+											<button id="sugarwords-prompt-write" type="button" class="btn btn-success word-publish">Coin It</button>
 										</div>
 
 										<div class="ai-ledger-section d-none">
@@ -2303,9 +2272,10 @@
 									</div>
 
 									<div class="ai-ledger-section">
-										<button id="sugarwords-prompt-download" type="button" class="btn btn-outline-secondary btn-block mb-2">Download My Words</button>
-										<h3>Ready to Coin</h3>
-										<p class="lingry-draft-empty mb-2">Generated words you have not coined yet. Tap one to edit it.</p>
+										<div class="word-draft-heading">
+											<h3>My drafts</h3>
+											<button id="sugarwords-prompt-download" type="button" class="btn btn-link">Download my words</button>
+										</div>
 										<div id="sugarwords-prompt-drafts" class="lingry-drafts-list"></div>
 									</div>
 
@@ -2813,6 +2783,11 @@
 			}
 
 			function openLingryWalletTab(tabName) {
+				if (tabName == 'wallet-sugarwords' || tabName == 'wallet-sugarwords-prompt') {
+					if (wordStudioBusy() && tabName != 'wallet-sugarwords' + (wordStudio.mode == 'prompt' ? '-prompt' : '')) return
+					enterWordStudio(tabName)
+					window.scrollTo(0, 0)
+				}
 				$('#wallet-block .tab-item').addClass('d-none')
 				$('#wallet-block .card-header .card-header-tabs .nav-link').removeClass('active')
 				$('#wallet-block [data-tab=' + tabName + ']').removeClass('d-none')
@@ -3240,6 +3215,104 @@
 			}
 
 
+			var wordStudio = { mode: '', drafts: {}, generating: false, coining: false, resume: false }
+
+			function wordStudioBusy() {
+				return wordStudio.generating || wordStudio.coining
+			}
+
+			function refreshWordStudio() {
+				var busy = wordStudioBusy()
+				var record = sugarWordsState.currentRecord
+				var posted = record && record.status == 'posted'
+				$('.word-creator').toggleClass('has-word', !!record)
+				$('.word-creator .sugarwords-editor-card :input:not(.word-publish)').prop('disabled', busy || !!posted)
+				$('.word-creator [data-lingry-tab]:not([data-lingry-tab="wallet-balance"]), .word-studio button, .word-examples button, [data-sugarwords-draft-index], .lingry-language-picker, #lingry-language-select').prop('disabled', busy)
+				$('.word-creator .sugarwords-editor-card h3 label').text(record ? 'Your word / ' + lingryLanguageForRecord(record).menu : 'Your word')
+				$('#sugarwords-prompt-concept-prompt').prop('disabled', busy)
+				$('.word-publish').prop('disabled', busy || !record || !!posted)
+					.text(posted ? 'Coined' : wordStudio.coining ? 'Coining...' : globalData.keys ? 'Coin It' : 'Sign in to coin')
+				if (!wordStudio.generating) {
+					$('#sugarwords-generate').prop('disabled', busy).text(record ? 'Try another word' : 'Surprise me')
+					$('#sugarwords-prompt-generate').prop('disabled', busy).text(record ? 'Generate again' : 'Create word')
+				}
+			}
+
+			function enterWordStudio(tabName) {
+				var mode = tabName == 'wallet-sugarwords-prompt' ? 'prompt' : 'random'
+				if (mode == wordStudio.mode) return
+				wordStudio.mode = mode
+				sugarWordsState.currentRecord = wordStudio.drafts[mode] || null
+				sugarWordsState.transaction = null
+				$('.word-creator .ai-ledger-status').addClass('d-none')
+				renderSugarWords()
+			}
+
+			function openWordAccount() {
+				openLingryPublicStream()
+				$('body').addClass('word-account-open')
+				$('.word-account').attr('aria-expanded', 'true').text('Back to words')
+				$('#lingry-auth-panel')[0].scrollIntoView({ block: 'nearest' })
+				$('#lingry-auth-card button:visible').first().trigger('focus')
+			}
+
+			function setupWordStudio() {
+				var template = document.getElementById('word-studio-template')
+				var $prompt = $('#sugarwords-prompt-concept-prompt')
+				$('.word-studio-slot').each(function(i) {
+					var studio = template.content.firstElementChild.cloneNode(true)
+					var id = 'word-idea-' + i
+					studio.querySelector('label').htmlFor = id
+					studio.querySelector('textarea').id = id
+					if (i) studio.querySelector('p').textContent = 'Review and edit your word before you coin it.'
+					this.replaceWith(studio)
+				})
+				$('.sugarwords-prompt-entry').append($('.word-examples').first().clone())
+				var $ideas = $('.word-studio textarea').add($prompt)
+				$ideas.on('input', function() {
+					$ideas.not(this).val(this.value)
+					$('.word-error').empty()
+				})
+				$('.word-examples button').on('click', function() {
+					$(this).parent().siblings('textarea').val($(this).attr('data-idea')).trigger('input').trigger('focus')
+				})
+				$('.word-account').on('click', function() {
+					if (!$('body').hasClass('word-account-open')) return openWordAccount()
+					$('body').removeClass('word-account-open')
+					$(this).attr('aria-expanded', 'false').text('Sign in')
+					if (wordStudio.resume) {
+						wordStudio.resume = false
+						openLingryPublicToolTab('wallet-sugarwords' + (wordStudio.mode == 'prompt' ? '-prompt' : ''))
+					}
+				})
+				$('.word-drafts-link').on('click', function() {
+					var tab = wordStudio.mode == 'prompt' ? 'wallet-sugarwords-prompt' : 'wallet-sugarwords'
+					if (globalData.keys) openLingryWalletTab(tab)
+					else openLingryPublicToolTab(tab)
+					$('.word-creator:visible .lingry-draft-card').first().trigger('focus')
+				})
+				$('.word-actions button').on('click', function() {
+					if (wordStudioBusy()) return
+					var promptMode = $(this).attr('data-invent') == 'prompt'
+					var $studio = $(this).closest('.word-studio')
+					var idea = $studio.find('textarea').val().trim()
+					if (promptMode && !idea) {
+						$studio.find('.word-error').text('Describe a feeling or pick an idea above.')
+						$studio.find('textarea').trigger('focus')
+						return
+					}
+					var tab = 'wallet-sugarwords' + (promptMode ? '-prompt' : '')
+					if (globalData.keys) openLingryWalletTab(tab)
+					else openLingryPublicToolTab(tab)
+					if (promptMode) {
+						$prompt.val(idea)
+						generateSugarWordFromPrompt()
+					} else {
+						generateRandomSugarWord()
+					}
+				})
+			}
+
 			var sugarWordsState = {
 				'currentRecord': null,
 				'records': [],
@@ -3613,9 +3686,7 @@
 			}
 
 			function updateSugarWordsButtons() {
-				var record = sugarWordsState.currentRecord
-				var canWrite = record != null && record.status != 'posted'
-				$('#sugarwords-write, #sugarwords-prompt-write').prop('disabled', !canWrite)
+				refreshWordStudio()
 			}
 
 			function updateLingryBalanceLabels(balanceText, tickerText) {
@@ -4840,6 +4911,7 @@
 
 			function renderSugarWordsDrafts() {
 				var drafts = sugarWordsReadyToCoinRecords()
+				$('.word-drafts-link').prop('hidden', !drafts.length).text('My drafts (' + drafts.length + ')')
 				var html = drafts.map(function(item) {
 					var record = item.record
 					var isActive = record === sugarWordsState.currentRecord
@@ -4864,7 +4936,8 @@
 				sugarWordsState.currentRecord = record
 				sugarWordsState.transaction = null
 				renderSugarWords()
-				sugarWordsSetStatus('Loaded "' + escapeHtml(record.word || 'draft') + '". Edit it, then tap Coin It.', 'info')
+				sugarWordsSetStatus('Draft opened. Edit the word or meaning below.', 'info')
+				$('.word-creator:visible .sugarwords-word').trigger('focus')
 			}
 
 			function renderSugarWordsFields(prefix, record, payload) {
@@ -4911,6 +4984,7 @@
 
 			function renderSugarWords() {
 				var record = sugarWordsState.currentRecord
+				if (wordStudio.mode) wordStudio.drafts[wordStudio.mode] = record
 				var payload = null
 				if (record) {
 					record.language_code = (record.language_code || getLingrySelectedLanguage().code).toUpperCase()
@@ -4969,15 +5043,18 @@
 			function generateSugarWordFromPrompt() {
 				var conceptPrompt = sugarWordsSanitizeField($('#sugarwords-prompt-concept-prompt').val(), 500)
 				if (!conceptPrompt) {
-					sugarWordsSetStatus('Type a concept in Prompt for New Word first, then click Invent From Prompt.', 'warning')
+					sugarWordsSetStatus('Describe a feeling or pick an idea below.', 'warning')
+					$('#sugarwords-prompt-concept-prompt').trigger('focus')
 					return
 				}
 				saveSugarWordsPrompt()
-				clearSugarWordsGeneratedFields()
 				requestSugarWordGeneration('prompt', conceptPrompt, '#sugarwords-prompt-generate', 'Inventing a new word from your prompt...')
 			}
 
 			function requestSugarWordGeneration(generationMode, conceptPrompt, activeButtonSelector, statusMessage) {
+				if (wordStudioBusy()) return
+				wordStudio.generating = true
+				clearSugarWordsGeneratedFields()
 				$('#sugarwords-generate, #sugarwords-prompt-generate').prop('disabled', true)
 				$(activeButtonSelector).text('Inventing...')
 				sugarWordsSetStatus(statusMessage, 'info')
@@ -4998,8 +5075,7 @@
 				var requestUrl = generationMode == 'prompt' ? '/api/invent-word-from-prompt' : '/api/generate-word'
 
 				function finishSugarWordsRequest() {
-					$('#sugarwords-generate').prop('disabled', false).text('Invent New Word')
-					$('#sugarwords-prompt-generate').prop('disabled', false).text('Invent From Prompt')
+					wordStudio.generating = false
 					updateSugarWordsButtons()
 				}
 
@@ -5008,7 +5084,7 @@
 						var word = sugarWordsNormalizeWord(data && data.word)
 						var record = {
 							'word': word,
-							'language_code': getLingrySelectedLanguage().code,
+							'language_code': payload.language_code,
 							'part_of_speech': sugarWordsNormalizePartOfSpeech(data && data.part_of_speech),
 							'meaning': sugarWordsSanitizeField(data && data.meaning, 65),
 							'etymology_meaning': sugarWordsSanitizeField(data && data.etymology_meaning, 40),
@@ -5031,7 +5107,11 @@
 						sugarWordsState.usedWords.add(word)
 						sugarWordsState.transaction = null
 						renderSugarWords()
-						sugarWordsSetStatus('Generated "' + escapeHtml(word) + '". Review or edit the meaning before coining.', 'success')
+						sugarWordsSetStatus('Your draft is ready. Edit it below or try another.', 'success')
+						var editor = $('.word-creator:visible .sugarwords-editor-card')[0]
+						if (editor && editor.getBoundingClientRect().top > window.innerHeight / 2) {
+							editor.scrollIntoView({ block: 'start' })
+						}
 					} catch (error) {
 						sugarWordsSetStatus(escapeHtml(error.message || 'Generated word failed validation.'), 'danger')
 					}
@@ -5146,9 +5226,8 @@
 			}
 
 			function sugarWordsSetWriteButtonsChecking(checking) {
-				$('#sugarwords-write, #sugarwords-prompt-write')
-					.prop('disabled', checking)
-					.text(checking ? 'Checking...' : 'Coin It')
+				wordStudio.coining = checking
+				refreshWordStudio()
 			}
 
 			function sugarWordsDuplicateCheckBlockCount() {
@@ -6480,6 +6559,7 @@
 				routePage()
 				loadSugarWordsSession()
 				loadSugarWordsPrompt()
+				setupWordStudio()
 				renderSugarWords()
 
 				$('.tab-link').click(function(e) {
@@ -6660,47 +6740,15 @@
 					e.preventDefault()
 				})
 
-				$(document).on('click', '[data-lingry-public-tab]', function(e) {
-					openLingryPublicToolTab($(this).data('lingry-public-tab'))
-					e.preventDefault()
-				})
-
 				$(document).on('click', '[data-lingry-open-auth]', function(e) {
-					openLingryPublicStream()
-					if (window.LingryAuthController) {
-						window.LingryAuthController.openEntry()
-					}
+					openWordAccount()
 					e.preventDefault()
 				})
 
 				$(document).on('change', '#lingry-language-select, .lingry-language-picker', function() {
 					setLingrySelectedLanguage($(this).val())
-					if (sugarWordsState.currentRecord && sugarWordsState.currentRecord.status != 'posted') {
-						sugarWordsState.currentRecord.language_code = getLingrySelectedLanguage().code
-						sugarWordsState.transaction = null
-						renderSugarWords()
-					}
 					renderLingryStream()
 				})
-
-				const lingryLoginMottos = [
-					'Learn a new word. Coin a new thought.',
-					'Explore emerging words before they belong to everyone.',
-					'Get versed with words, then send one into the stream.'
-				]
-				let lingryLoginMottoIndex = 0
-				setInterval(function() {
-					const $motto = $('#lingry-login-motto-text')
-					if (!$motto.length || $('#open-block').hasClass('d-none')) {
-						return
-					}
-					lingryLoginMottoIndex = (lingryLoginMottoIndex + 1) % lingryLoginMottos.length
-					$motto.addClass('is-changing')
-					setTimeout(function() {
-						$motto.text(lingryLoginMottos[lingryLoginMottoIndex])
-						$motto.removeClass('is-changing')
-					}, 220)
-				}, 3600)
 
 
 				$(window).on('hashchange', routePage)
@@ -6792,14 +6840,15 @@ $('#send-tx').click(function() {
 					e.preventDefault()
 				})
 
-				$('#sugarwords-write').click(function(e) {
-					createSugarWordsTransaction()
+				$('.word-publish').click(function(e) {
 					e.preventDefault()
-				})
-
-				$('#sugarwords-prompt-write').click(function(e) {
+					if (wordStudioBusy()) return
+					if (!globalData.keys) {
+						wordStudio.resume = true
+						openWordAccount()
+						return
+					}
 					createSugarWordsTransaction()
-					e.preventDefault()
 				})
 
 				$('#sugarwords-confirm-broadcast').click(function(e) {
@@ -6987,6 +7036,13 @@ $('#send-tx').click(function() {
 					},
 					open: function(keys) {
 						openWallet(keys)
+						$('body').removeClass('word-account-open')
+						$('.word-account').attr('aria-expanded', 'false').text('Sign in')
+						if (wordStudio.resume) {
+							wordStudio.resume = false
+							openLingryWalletTab('wallet-sugarwords' + (wordStudio.mode == 'prompt' ? '-prompt' : ''))
+							sugarWordsSetStatus('Signed in. Review your word before coining.', 'success')
+						}
 					},
 					close: closeWallet,
 					isOpen: function() {

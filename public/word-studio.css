@@ -1,0 +1,160 @@
+/* Creation is available before account setup and after unlock. */
+.lingry-public-stream .lingry-stream-top {
+	padding-right: 0;
+	margin-bottom: 16px;
+}
+.lingry-stream-hero:has(.word-studio) {
+	background: #054b38;
+}
+.lingry-stream-hero:has(.word-studio)::after {
+	content: none;
+}
+.word-studio {
+	position: relative;
+	z-index: 1;
+	margin-top: 14px;
+	color: #fffdf4;
+}
+.word-studio label {
+	display: block;
+	margin-bottom: 12px;
+	font-size: 25px;
+	font-weight: 800;
+	line-height: 1.16;
+}
+.word-studio textarea {
+	display: block;
+	resize: vertical;
+	width: 100%;
+	min-height: 76px;
+	padding: 12px 14px;
+	border-radius: 12px;
+	border: none;
+	font: 500 16px/1.45 Inter, sans-serif;
+	background: #fff;
+	color: #073b2c;
+}
+.word-studio textarea::placeholder { color: #5b7269; }
+.word-examples, .word-actions {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.word-examples { margin: 6px 0; }
+.word-examples button {
+	padding: 6px 2px;
+	background: none;
+	border: none;
+	font: 600 13px/1.3 Inter, sans-serif;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	min-height: 38px;
+	color: #cafbe0;
+}
+.word-actions button, .word-account {
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	gap: 6px;
+	min-height: 48px;
+	border-radius: 12px;
+	border: 1px solid #92d4b8;
+	background: transparent;
+	color: white;
+	font: 700 15px/1.25 Inter, sans-serif;
+	padding: 8px;
+}
+.word-actions button { flex: 1 1 120px; }
+.word-actions button:first-child {
+	background: #99f6b7;
+	border-color: transparent;
+	color: #053b2a;
+}
+.word-actions svg { width: 19px; height: 19px; flex-shrink: 0; }
+.word-account { padding: 8px 14px; min-height: 44px; border-radius: 24px; }
+.word-studio button:hover, .word-account:hover { background: #e6ffee; color: #073b2c; }
+.word-studio :focus-visible, .word-account:focus-visible { outline: 3px solid #ffd580; outline-offset: 2px; }
+.word-studio p { margin: 12px 0 0; font-size: 13px; color: #d3f4e4; }
+.word-studio button:disabled { opacity: .6; cursor: wait; }
+.word-error { color: #ffe0a9; font-size: 14px; }
+.word-error:not(:empty) { margin-top: 10px; }
+body:not(.word-account-open) #lingry-auth-panel:has([data-lingry-auth-screen="welcome"]):not(:has(.lingry-auth-status:not(:empty))) { display: none; }
+body.word-account-open .lingry-public-stream .word-studio,
+.lingry-public-stream .lingry-stream-hero:has(#lingry-auth-card:not([data-lingry-auth-screen="welcome"])) .word-studio {
+	display: none;
+}
+.lingry-stream-hero:has(#lingry-auth-card:not([data-lingry-auth-screen="welcome"])) .word-account { display: none; }
+.lingry-public-stream .lingry-stream-top { gap: 8px; }
+.lingry-public-stream .lingry-language-chip { margin: 0 0 0 auto; width: 44px; height: 44px; }
+.word-drafts-link {
+	border: none;
+	background: transparent;
+	color: #c5ffde;
+	min-height: 44px;
+	padding: 6px 0;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	font-weight: 700;
+	font-size: 14px;
+}
+.word-drafts-link[hidden] { display: none; }
+.word-creator .lingry-tool-tabs button { min-height: 44px; white-space: normal; font-weight: 700; }
+body.lingry-wallet-open :is(#sugarwords,#sugarwords-prompt) .ai-ledger-title { white-space: normal; }
+body.lingry-wallet-open :is(#sugarwords,#sugarwords-prompt) .ai-ledger-header { background: #054b38; }
+body.lingry-wallet-open :is(#sugarwords,#sugarwords-prompt) .ai-ledger-header::after { content: none; }
+.word-creator .lingry-tool-topline :is(.lingry-tool-icon,.lingry-tool-logout,.lingry-language-chip) {
+	width: 44px;
+	height: 44px;
+	margin-bottom: 0;
+}
+.word-creator .sugarwords-editor-card h3 label { margin: 0; }
+#homepage > .container { padding: 0; }
+.lingry-stream-hero:has(#lingry-menu-toggle) .lingry-stream-top { min-height: 74px; align-items: flex-start; }
+.lingry-stream-hero #lingry-logout, .lingry-stream-hero #lingry-menu-toggle {
+	height: 42px;
+	width: 42px;
+}
+.lingry-stream-hero #lingry-menu-toggle { right: 66px; }
+.word-creator .word-examples button { color: #046740; }
+.word-creator .word-examples { margin-bottom: 0; }
+body.lingry-wallet-open :is(#sugarwords,#sugarwords-prompt) .ai-ledger-actions .btn {
+	background: #067349;
+	border: none;
+	color: white;
+	font-size: 16px;
+}
+body.lingry-wallet-open :is(#sugarwords,#sugarwords-prompt) .ai-ledger-actions .btn:hover { background: #054b38; }
+body.lingry-wallet-open :is(#sugarwords,#sugarwords-prompt).has-word .ai-ledger-actions .btn {
+	background: #d4f5df;
+	color: #055336;
+}
+.word-creator .word-publish {
+	margin: 14px 0 0;
+	width: 100%;
+	min-height: 48px;
+	font-weight: 800;
+	border-radius: 12px;
+}
+.word-creator .word-publish:disabled { cursor: default; }
+.word-creator:not(.has-word) .sugarwords-editor-card { display: none; }
+.word-creator .sugarwords-editor-card .sugarwords-editable-label,
+.word-creator .sugarwords-prompt-entry .sugarwords-editable-label {
+	display: block;
+	font-size: 14px;
+	letter-spacing: 0;
+	text-transform: none;
+}
+.word-creator .sugarwords-editor-card h3 { font-size: 13px; letter-spacing: 0; }
+.word-creator .ai-ledger-status { overflow-wrap: anywhere; }
+.word-creator .lingry-draft-card { min-height: 48px; }
+.word-creator .word-draft-heading { display: flex; justify-content: space-between; align-items: center; }
+.word-creator .word-draft-heading h3 { margin: 0; }
+.word-creator .word-draft-heading button { color: #076644; font-size: 13px; font-weight: 700; min-height: 44px; }
+@media (max-width: 360px) {
+	.word-account { padding: 6px 9px; font-size: 14px; }
+	.lingry-public-stream .lingry-stream-logo { height: 38px; width: 38px; }
+	.word-actions button { font-size: 14px; padding: 6px 3px; }
+	.word-examples { gap: 4px; }
+	.word-studio label { font-size: 22px; }
+}
