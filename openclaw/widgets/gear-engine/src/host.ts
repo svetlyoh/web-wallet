@@ -1,4 +1,4 @@
-// Structural subset of the public ControlUiHost v1 contract at OpenClaw 2026.9.6.
+// Structural subset of the public ControlUiHost v1 contract at OpenClaw 2026.11.6.
 // Browser bundles deliberately have no dependency on OpenClaw implementation files.
 export interface Session {
   key: string; agentId?: string; sessionId?: string; label?: string; displayName?: string;
