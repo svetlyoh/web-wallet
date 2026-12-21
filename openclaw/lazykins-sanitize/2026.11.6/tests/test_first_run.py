@@ -120,7 +120,7 @@ class FirstRunTests(unittest.TestCase):
         self.assertNotIn("old-target", plan["raw"])
         self.assertIsNone(wizard.delegation_plan(self.snapshot(["*"]), crew))
 
-    def interrupted_setup(self, model_failure=False, optional_failure=False):
+    def interrupted_setup(self, model_failure=False, optional_failure=False, unattended=False, running=True):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "config.json").write_text("{}", encoding="utf-8")
@@ -129,7 +129,7 @@ class FirstRunTests(unittest.TestCase):
             status = self.status()
             for item in status["config"].values():
                 item["path"] = identity["config_path"]
-            status["service"]["runtime"]["status"] = "running"
+            status["service"]["runtime"]["status"] = "running" if running else "stopped"
             status["rpc"] = {"ok": True, "server": {"version": wizard.ctl.VERSION}}
 
             class CLI:
@@ -152,6 +152,8 @@ class FirstRunTests(unittest.TestCase):
                     failed = model_failure and "--agent" in args and "cruz" in args
                     return SimpleNamespace(returncode=int(failed), stdout=json.dumps(status))
 
+            self_outer = self
+
             class Registration:
                 def __init__(self, cli):
                     pass
@@ -161,6 +163,9 @@ class FirstRunTests(unittest.TestCase):
                 def review(self, role):
                     return {"agent": role, "nativeDryRun": {"agent": {"workspace": str(root / role)}}}
                 def apply(self, role, reviewed, approval, outcome, **kwargs):
+                    if unattended:
+                        self_outer.assertIsNone(kwargs["review_binding_change"])
+                        self_outer.assertEqual(approval, role)
                     existing.add(role)
                     added.append(role)
 
@@ -179,32 +184,77 @@ class FirstRunTests(unittest.TestCase):
                 def on(self):
                     pass
                 def off(self):
-                    if optional_failure:
+                    if optional_failure or unattended:
                         return
                     raise AssertionError("UI must not change before every crew agent is approved and model-ready")
 
             allowed = {"SET UP COMMAND DECK", "ADD helm"}
             if model_failure or optional_failure:
                 allowed.update({"ADD jace", "ADD cruz", "ALLOW HELM CREW TARGETS"})
+            def answer(action):
+                if unattended:
+                    self.fail(f"Unattended setup requested approval for {action}")
+                return action in allowed
+
             with patch.object(wizard.ctl, "Controller", Controller), patch.object(wizard.crew, "Registration", Registration), \
-                    patch.object(wizard, "enable_templates"), patch.object(wizard, "approve", side_effect=lambda action: action in allowed), \
+                    patch.object(wizard, "enable_templates"), patch.object(wizard, "approve", side_effect=answer), \
                     patch.object(wizard.paired, "register") as install, patch("builtins.print"):
-                if optional_failure:
-                    wizard.setup(CLI())
+                if optional_failure or unattended:
+                    wizard.setup(CLI(), unattended=unattended)
                     install.assert_called_once()
                     complete=list(root.glob("setup-*/complete.json"))
                     self.assertEqual(len(complete),1)
                     self.assertTrue(json.loads(complete[0].read_text())["uiConfigured"])
-                    self.assertEqual(len(list(root.glob("setup-*/delegation-unconfirmed.json"))),1)
-                    self.assertEqual(sum(args[:3]==["gateway","call","config.patch"] for args in calls),1)
+                    self.assertEqual(len(list(root.glob("setup-*/delegation-unconfirmed.json"))), int(optional_failure))
+                    self.assertEqual(sum(args[:3]==["gateway","call","config.patch"] for args in calls), int(optional_failure))
+                    if unattended:
+                        self.assertFalse(any(args[:2] == ["gateway", "call"] for args in calls))
                 else:
                     with self.assertRaises(RuntimeError):
                         wizard.setup(CLI())
                     install.assert_not_called()
-            self.assertIn(["gateway", "start"], calls)
-            if not optional_failure:
+            self.assertEqual(["gateway", "start"] in calls, running)
+            if not optional_failure and not unattended:
                 self.assertEqual(calls[-1], ["gateway", "status", "--json", "--deep"])
-            self.assertEqual(added, ["helm", "jace", "cruz"] if model_failure or optional_failure else ["helm"])
+            self.assertEqual(added, ["helm", "jace", "cruz"] if model_failure or optional_failure or unattended else ["helm"])
+
+    def test_unattended_installs_all_crew_and_restores_running_gateway(self):
+        self.interrupted_setup(unattended=True)
+
+    def test_unattended_preserves_stopped_gateway(self):
+        self.interrupted_setup(unattended=True, running=False)
+
+    def test_unattended_enables_templates_with_native_current_value_guard(self):
+        for current in (False, True):
+            with self.subTest(current=current):
+                cli = SimpleNamespace()
+                calls = []
+
+                def run(args, allow_failure=False):
+                    calls.append(args)
+                    return SimpleNamespace(returncode=0, stdout=json.dumps(current))
+
+                cli.run = run
+                with patch.object(wizard, "approve", side_effect=AssertionError("unexpected prompt")), patch("builtins.print"):
+                    wizard.enable_templates(cli, unattended=True)
+                if current:
+                    self.assertEqual(len(calls), 1)
+                else:
+                    self.assertEqual(calls[1][-1], "--dry-run")
+                    self.assertEqual(calls[2][-2:], ["--expect-current-json", "false"])
+
+    def test_cli_accepts_unattended_without_tty_and_guided_requires_tty(self):
+        argv = ["setup-command-deck.py", "--profile", "default", "--state-dir", "/home/operator/.openclaw"]
+        with patch.object(wizard.sys, "platform", "linux"), patch.object(wizard.os, "geteuid", return_value=1000, create=True), \
+                patch.object(wizard.sys.stdin, "isatty", return_value=False), patch.object(wizard.ctl, "OpenClaw"), \
+                patch.object(wizard, "setup") as setup, patch("builtins.print"):
+            with patch.object(wizard.sys, "argv", argv + ["--unattended"]):
+                self.assertEqual(wizard.main(), 0)
+                self.assertTrue(setup.call_args.kwargs["unattended"])
+            setup.reset_mock()
+            with patch.object(wizard.sys, "argv", argv + ["--unattended", "--guided"]):
+                self.assertEqual(wizard.main(), 1)
+                setup.assert_not_called()
 
     def test_optional_delegation_failure_still_completes_ui_without_retry(self):
         self.interrupted_setup(optional_failure=True)

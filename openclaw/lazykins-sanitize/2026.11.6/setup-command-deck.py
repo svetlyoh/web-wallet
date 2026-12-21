@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guided, per-agent Command Deck setup on an onboarded Ubuntu OpenClaw host."""
+"""Unattended or guided Command Deck setup on an onboarded Ubuntu OpenClaw host."""
 import argparse
 import contextlib
 import importlib.util
@@ -133,7 +133,7 @@ def delegation_plan(snapshot, verified):
     return {"baseHash": snapshot["hash"], "raw": json.dumps({"agents": {"entries": {helm: {"subagents": {"allowAgents": merged}}}}}, indent=2), "response": "summary"}
 
 
-def enable_templates(cli):
+def enable_templates(cli, *, unattended=False):
     response = cli.run(["config", "get", LABS, "--json"], True)
     try:
         current = json.loads(response.stdout)
@@ -149,7 +149,7 @@ def enable_templates(cli):
     args = ["config", "set", LABS, "true", "--strict-json"]
     cli.run(args + ["--dry-run"])
     print("Native Templates Labs: " + ("unset" if absent else "false") + " -> true. This enables reviewed Template installation.")
-    if not approve("ENABLE TEMPLATES"):
+    if not unattended and not approve("ENABLE TEMPLATES"):
         raise ctl.ControlError("Templates permission declined. No crew was added.")
     cli.run(args + (["--expect-current-absent"] if absent else ["--expect-current-json", "false"]))
 
@@ -178,7 +178,7 @@ def check_model(cli, agent=None):
         raise ctl.ControlError((agent or "Default model") + " readiness failed. Run native models status --check" + (" --agent " + agent if agent else "") + " for diagnostics. No model defaults or credentials were changed.")
 
 
-def setup(cli):
+def setup(cli, *, unattended=False):
     if cli.version() != ctl.VERSION:
         raise ctl.ControlError("This ZIP supports OpenClaw 2026.11.6 only. Install/onboard that release before setup.")
     if not Path(cli.identity["config_path"]).is_file():
@@ -194,7 +194,9 @@ def setup(cli):
     print(json.dumps({"target": cli.identity, "gatewayService": status["service"].get("label"), "running": running,
                       "mainWorkspace": main[0]["workspace"], "crew": baseline["crew"]}, indent=2))
     print("Plan: pause this managed Gateway; review/add each missing crew agent; install both skills; enable the verified UI; restore the service. Main/default/model/channel settings stay intact. Sanitize stays off. Receipts remain private on this host.")
-    if not approve("SET UP COMMAND DECK"):
+    if unattended:
+        print("Unattended installation selected. Standard crew and UI installation will proceed without prompts.")
+    if not unattended and not approve("SET UP COMMAND DECK"):
         raise ctl.ControlError("Setup declined; nothing changed.")
     workspace = Path(main[0]["workspace"]).resolve(strict=True)
     # The existing deployment owner validates private target storage and binds its identity.
@@ -204,11 +206,11 @@ def setup(cli):
         owned = owner.load()
         if root["present"] and (not owned or root["value"] != owned.get("owned_root")):
             raise ctl.ControlError("An unrelated custom Control UI root exists. Preserve it and review the manual guide before setup.")
-        receipts = Path(tempfile.mkdtemp(prefix="setup-r7.1-", dir=owner.home))
+        receipts = Path(tempfile.mkdtemp(prefix="setup-r7.4-", dir=owner.home))
     print("Private setup receipts: " + str(receipts))
     crew.private_write(receipts / "baseline.json", baseline)
     with maintenance(cli, running, True):
-        enable_templates(cli)
+        enable_templates(cli, unattended=unattended)
         for role in crew.IDS:
             review = registration.review(role)
             crew.private_write(receipts / (role + "-review.json"), review)
@@ -220,9 +222,15 @@ def setup(cli):
                 continue
             print("\nReview " + role + ": authored files, destination workspace, native inspection, dry-run and warnings:")
             print(json.dumps(review, indent=2))
-            if not approve("ADD " + role):
+            if not unattended and not approve("ADD " + role):
                 raise ctl.ControlError(role + " not approved. Existing verified agents are retained; rerun to continue.")
-            registration.apply(role, review, role, receipts / (role + "-outcome.json"), review_binding_change=lambda change: review_main_binding_change(cli, change))
+            routing_review = None
+            if not unattended:
+                routing_review = lambda change: review_main_binding_change(cli, change)
+            registration.apply(
+                role, review, role, receipts / (role + "-outcome.json"),
+                review_binding_change=routing_review,
+            )
         verified = registration.baseline()
         if any(verified["crew"][role]["state"] != "verified" for role in crew.IDS):
             raise ctl.ControlError("Crew changed during registration. UI was not enabled.")
@@ -238,12 +246,21 @@ def setup(cli):
         crew.private_write(receipts / "crew-verified.json", verified)
     if not running:
         print("Gateway was originally stopped. Setup preserves that state.")
-        if not approve("START GATEWAY"):
+        if unattended or not approve("START GATEWAY"):
             crew.private_write(receipts / "complete.json", {"version": ctl.VERSION, "crew": verified["crew"], "uiConfigured": True, "gatewayStarted": False, "providerChatsVerified": False, "liveDelegationVerified": False})
             print("Setup saved. Start the selected native Gateway when ready, then open Command Deck. Delegation review remains available in Crew setup & permissions.")
             return
         start_gateway(cli)
     service_target(json_call(cli, ["gateway", "status", "--json", "--deep"]), cli.identity, True)
+    if unattended:
+        print("For optional Helm delegation, use Crew setup & permissions in the dashboard.")
+    else:
+        review_delegation(cli, registration, verified, receipts)
+    crew.private_write(receipts / "complete.json", {"version": ctl.VERSION, "crew": verified["crew"], "uiConfigured": True, "providerChatsVerified": False, "liveDelegationVerified": False})
+    print("\nSetup complete. Open your usual OpenClaw dashboard, reload it, then click Enter Command Deck. It opens verified Helm; Jace and Cruz have independent native chats. Main remains the ordinary OpenClaw default.\nPrivate receipts: " + str(receipts))
+
+
+def review_delegation(cli, registration, verified, receipts):
     # Separate permission review, using the existing native configuration authority.
     try:
         snapshot = json_call(cli, ["gateway", "call", "config.get", "--json", "--params", "{}"])
@@ -270,8 +287,6 @@ def setup(cli):
                 print("UI and direct crew setup are complete. The optional delegation write is UNCONFIRMED. Use Crew setup & permissions to read current policy before any new approval; no automatic retry was made.")
     elif snapshot is not None:
         print("Existing effective delegation targets already include the crew; no permission change needed.")
-    crew.private_write(receipts / "complete.json", {"version": ctl.VERSION, "crew": verified["crew"], "uiConfigured": True, "providerChatsVerified": False, "liveDelegationVerified": False})
-    print("\nSetup complete. Open your usual OpenClaw dashboard, reload it, then click Enter Command Deck. It opens verified Helm; Jace and Cruz have independent native chats. Main remains the ordinary OpenClaw default.\nPrivate receipts: " + str(receipts))
 
 
 def main():
@@ -280,13 +295,21 @@ def main():
     parser.add_argument("--state-dir", required=True)
     parser.add_argument("--config-path")
     parser.add_argument("--openclaw", default="openclaw")
+    parser.add_argument("--unattended", dest="unattended", action="store_true",
+                        help="Install the crew and UI without typed confirmations")
+    parser.add_argument("--guided", dest="unattended", action="store_false",
+                        help="Review each step interactively")
+    parser.set_defaults(unattended=False)
     args = parser.parse_args()
     try:
         if sys.version_info < (3, 11) or sys.platform != "linux" or os.geteuid() == 0:
             raise ctl.ControlError("Run with Python 3.11+ on Ubuntu as the OpenClaw service user, without sudo.")
-        if not sys.stdin.isatty() or not re.fullmatch(r"[A-Za-z0-9_-]+", args.profile):
-            raise ctl.ControlError("Use an interactive terminal and a valid explicit profile. There is no blanket --yes approval.")
-        setup(ctl.OpenClaw(args.state_dir, args.profile, args.openclaw, args.config_path))
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", args.profile):
+            raise ctl.ControlError("Use a valid explicit profile.")
+        if not args.unattended and not sys.stdin.isatty():
+            raise ctl.ControlError("Guided setup requires an interactive terminal.")
+        setup(ctl.OpenClaw(args.state_dir, args.profile, args.openclaw, args.config_path),
+              unattended=args.unattended)
         return 0
     except (RuntimeError, OSError, ValueError, EOFError, KeyboardInterrupt) as error:
         print("Setup stopped: " + (str(error) or "cancelled") + ". Keep the private receipts. Existing agents are never deleted automatically; inspect before retrying.", file=sys.stderr)

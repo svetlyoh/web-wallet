@@ -1,3 +1,7 @@
+# R7.4 unattended installation
+
+See the [Ubuntu install guide](docs/INSTALL-UBUNTU-R7.4.md). R7.4 installs the crew and UI without typed confirmations. The instructions below describe earlier releases.
+
 # Recommended: R7.3 guided installation
 
 [Download R7.3](https://github.com/svetlyoh/web-wallet/releases/tag/lazykins-commanddeck-helm-2026.11.6-r7.3). Use its combined ZIP and `bash install.sh`; no expiry-warning patch is needed. Includes Quiet Desk, Command Deck and reviewed native Helm/Jace/Cruz setup. Requires onboarded OpenClaw 2026.11.6, a working model, native managed Gateway and Python 3.11+. Historical release instructions below are superseded.
